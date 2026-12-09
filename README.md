@@ -2,7 +2,7 @@
 
 > 诗词品鉴与修改网站 — 体裁判定 → 格律提示 → 艺术品评 → 改进建议
 
-**在线体验**：<https://yaokx520.github.io/poemweb/>　·　**仓库**：<https://github.com/Yaokx520/poemweb/>
+**在线体验**：<(https://wqp520.cloud-ip.cc)>　·　**仓库**：<https://github.com/Yaokx520/poemweb/>
 
 纯前端实现，无需构建、无需后端，双击 `index.html` 即可离线运行。
 
