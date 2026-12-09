@@ -50,7 +50,7 @@ body {
 }
 .topbar-inner {
   max-width: var(--max); margin: 0 auto; padding: 0 24px;
-  display: flex; align-items: center; gap: 28px; height: 62px;
+  display: flex; align-items: center; gap: 10px; height: 62px;
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
 .brand-seal {
@@ -62,16 +62,20 @@ body {
 .brand-text { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: 1px; }
 .brand-text em { font-family: var(--latin); font-style: italic; font-size: 14px; color: var(--ink-2); margin-left: 4px; }
 
-.mainnav { display: flex; gap: 4px; flex: 1; }
+.mainnav {
+  display: flex; gap: 2px; flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.mainnav::-webkit-scrollbar { display: none; }
 .nav-link {
-  text-decoration: none; color: var(--ink-2); font-size: var(--fs-5);
-  padding: 8px 16px; border-radius: 4px; position: relative;
-  font-weight: 500;
+  text-decoration: none; color: var(--ink-2); font-size: 13px;
+  padding: 8px 6px; border-radius: 4px; position: relative;
+  font-weight: 500; white-space: nowrap;
 }
 .nav-link:hover { color: var(--ink); background: rgba(76,101,114,.07); }
 .nav-link.active { color: var(--cinnabar); font-weight: 700; }
 .nav-link.active::after {
-  content: ""; position: absolute; left: 16px; right: 16px; bottom: -1px;
+  content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px;
   height: 2px; background: var(--cinnabar);
 }
 
@@ -670,6 +674,58 @@ input[type="radio"] { accent-color: var(--cinnabar); }
 .wechat-name {
   font-family: var(--serif); font-size: 18px; background: rgba(76,101,114,.08);
   padding: 3px 12px; border-radius: 4px; letter-spacing: 2px; user-select: all;
+}
+
+/* ───────── 支持作者页 ───────── */
+.support-hero { text-align: center; }
+.support-card {
+  max-width: 380px; margin: 0 auto; padding: 24px 24px 20px;
+  background: var(--card); border: 1px solid var(--rule-strong); border-radius: 8px;
+  box-shadow: 0 16px 44px rgba(33,28,24,.08);
+}
+.support-qr {
+  width: 100%; height: auto; display: block;
+  border: 1px solid var(--rule); border-radius: 6px; background: #fff;
+}
+.support-qr-tip {
+  margin-top: 16px; font-family: var(--serif); font-size: var(--fs-4);
+  letter-spacing: 2px; color: var(--ink);
+}
+.support-lead {
+  max-width: 720px; margin: 28px auto 0;
+  color: var(--ink-2); font-size: var(--fs-4); line-height: 2;
+}
+.support-lead b { color: var(--ink); }
+.support-note { margin-top: 12px; font-size: var(--fs-6); color: var(--ink-2); }
+
+.support-title {
+  font-family: var(--serif); font-size: var(--fs-3); letter-spacing: 2px;
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+}
+.progress-grid {
+  list-style: none; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 14px; margin-top: 20px;
+}
+.progress-item {
+  border: 1px solid var(--rule); border-radius: 5px; background: #FFFDF8;
+  padding: 14px 16px;
+}
+.progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.progress-head b { font-family: var(--serif); font-size: var(--fs-5); letter-spacing: 1px; }
+.progress-tag {
+  flex: none; font-size: 11px; letter-spacing: 1px; color: var(--cinnabar);
+  border: 1px solid rgba(168,53,42,.35); background: rgba(168,53,42,.06);
+  border-radius: 3px; padding: 1px 8px;
+}
+.progress-item p { color: var(--ink-2); font-size: var(--fs-6); line-height: 1.7; margin-top: 6px; }
+
+.support-contact { text-align: center; }
+.support-contact p { max-width: 640px; margin: 0 auto 20px; color: var(--ink-2); line-height: 2; }
+.support-contact .wechat-name-row { margin-top: 6px; }
+
+@media (max-width: 720px) {
+  .support-card { padding: 18px; }
+  .progress-grid { grid-template-columns: 1fr; }
 }
 
 /* ───────── 打印 / 导出为笺 ───────── */
