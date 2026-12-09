@@ -764,6 +764,10 @@ input[type="radio"] { accent-color: var(--cinnabar); }
 }
 
 /* ───────── 响应式 ───────── */
+@media (max-width: 1080px) {
+  /* 导航项较多时收起品牌英文副标题，保证十个分页单行可见 */
+  .brand-text em { display: none; }
+}
 @media (max-width: 980px) {
   .school-layout { flex-direction: column; }
   .school-tree {
