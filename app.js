@@ -2499,12 +2499,20 @@ function initMusic() {
 function init() {
   // 导航
   $$('.nav-link, .brand').forEach(a => a.addEventListener('click', e => {
+    if (!a.dataset.page) return; // 独立页面（如「支持作者」）走普通跳转
     e.preventDefault();
     const page = a.dataset.page;
     $$('.nav-link').forEach(x => x.classList.toggle('active', x.dataset.page === page));
     $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
+
+  // 从「支持作者」等独立页面带 #page 返回时，直接打开对应分页
+  const hashPage = location.hash.slice(1);
+  if (hashPage && document.getElementById('page-' + hashPage)) {
+    $$('.nav-link').forEach(x => x.classList.toggle('active', x.dataset.page === hashPage));
+    $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + hashPage));
+  }
 
   // 模式开关：本地规则 / AI 增强（鉴赏接口 = 「AI 创作」页保存的同一 API）
   $('#mode-local').onclick = () => {
