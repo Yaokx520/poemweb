@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>曲牌查询 · 诗镜</title>
+<style>
+  :root{
+    --paper:#faf6ec;
+    --paper-deep:#f4eee0;
+    --card:#fcfaf4;
+    --ink:#241f1a;
+    --ink-2:#574f44;
+    --ink-3:#8b8174;
+    --red:#a8322c;
+    --red-deep:#8f2722;
+    --red-soft:#f4ded9;
+    --line:#e5ddcc;
+    --line-strong:#d8cdb8;
+    --green:#356b4f;
+    --brown:#8a4b2f;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font:inherit;}
+  button{cursor:pointer;}
+  a{color:inherit;text-decoration:none;}
+
+  /* ── 顶部导航 ── */
+  .topbar{
+    position:sticky;
+    top:0;
+    z-index:30;
+    background:rgba(250,246,236,.94);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1280px;
+    margin:0 auto;
+    padding:0 28px;
+    height:64px;
+    display:flex;
+    align-items:center;
+    gap:26px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;flex:none;}
+  .seal{
+    width:30px;height:30px;border-radius:3px;
+    display:grid;place-items:center;
+    background:var(--red);color:#fff;
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:18px;line-height:1;
+  }
+  .brand-name{
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:20px;letter-spacing:3px;
+  }
+  .brand-en{
+    font-family:Georgia,"Times New Roman",serif;
+    font-style:italic;font-size:10px;color:var(--ink-3);
+    letter-spacing:1px;white-space:nowrap;
+  }
+  .menu{
+    flex:1;
+    display:flex;
+    align-items:stretch;
+    gap:2px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .menu::-webkit-scrollbar{display:none;}
+  .nav-link{
+    position:relative;
+    display:flex;align-items:center;
+    padding:22px 10px;
+    font-size:14px;
+    color:var(--ink-2);
+    white-space:nowrap;
+    cursor:default;
+  }
+  .nav-link.active{color:var(--red);}
+  .nav-link.active::after{
+    content:"";
+    position:absolute;left:10px;right:10px;bottom:0;
+    height:2px;background:var(--red);
+  }
+  .top-actions{display:flex;align-items:center;gap:10px;flex:none;}
+  .pill{
+    height:30px;padding:0 13px;border-radius:3px;
+    font-size:12px;letter-spacing:.5px;
+    background:transparent;color:var(--ink-2);
+    border:1px solid var(--line-strong);
+    transition:background .2s,border-color .2s;
+  }
+  .pill:hover{background:var(--paper-deep);}
+  .pill.solid{
+    background:#3a342c;color:#f7f2e8;border-color:#3a342c;
+  }
+  .pill.solid:hover{background:#241f1a;}
+  .music{
+    width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;
+    color:var(--ink-2);font-size:15px;
+    border:1px solid transparent;
+  }
+  .music:hover{background:var(--paper-deep);}
+
+  /* ── 页面骨架 ── */
+  .page{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px 72px;
+  }
+  .hero{padding:48px 0 22px;}
+  .hero h1{
+    margin:0 0 14px;
+    font-family:"Noto Serif SC","Songti SC","STSong",serif;
+    font-size:42px;
+    font-weight:600;
+    letter-spacing:5px;
+    color:var(--ink);
+  }
+  .hero p{
+    margin:0;
+    font-size:14px;
+    line-height:1.85;
+    color:var(--ink-2);
+    letter-spacing:.4px;
+  }
+  .rule{height:1px;background:var(--line);margin:6px 0 26px;}
+
+  .search-row{display:flex;gap:12px;margin-bottom:36px;}
+  .search-box{
+    flex:1;min-width:0;
+    display:flex;align-items:center;gap:10px;
+    height:44px;padding:0 14px;
+    border:1px solid var(--line-strong);
+    background:#fffdf8;
+    border-radius:3px;
+  }
+  .search-box svg{flex:none;color:var(--ink-3);}
+  .search-box input{
+    flex:1;min-width:0;border:none;outline:none;background:transparent;
+    font-size:14px;color:var(--ink);
+  }
+  .search-box input::placeholder{color:#a99f90;}
+  .search-row select{
+    width:200px;height:44px;
+    border:1px solid var(--line-strong);
+    background:#fffdf8;
+    border-radius:3px;
+    padding:0 12px;
+    color:var(--ink-2);
+    font-size:14px;
+    outline:none;
+  }
+  .btn-search{
+    height:44px;padding:0 30px;
+    border:none;border-radius:3px;
+    background:var(--red);color:#fff;
+    font-size:14px;letter-spacing:3px;
+    transition:background .2s;
+    flex:none;
+  }
+  .btn-search:hover{background:var(--red-deep);}
+
+  .layout{
+    display:grid;
+    grid-template-columns:280px minmax(0,1fr);
+    gap:52px;
+    align-items:start;
+  }
+
+  /* ── 左侧曲牌目录 ── */
+  .sidebar{
+    position:sticky;
+    top:88px;
+    max-height:calc(100vh - 120px);
+    overflow-y:auto;
+    padding-right:8px;
+  }
+  .sidebar::-webkit-scrollbar{width:6px;}
+  .sidebar::-webkit-scrollbar-thumb{background:#d8cdb8;border-radius:3px;}
+  .sidebar::-webkit-scrollbar-track{background:transparent;}
+  .group{margin-bottom:2px;}
+  .group-head{
+    width:100%;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:11px 4px;
+    background:none;border:none;border-bottom:1px solid var(--line);
+    color:var(--ink-2);font-size:14px;text-align:left;
+  }
+  .group-head .count{color:var(--ink-3);font-size:12px;font-weight:400;}
+  .group-head svg{transition:transform .2s;color:var(--ink-3);flex:none;}
+  .group.collapsed .group-head svg{transform:rotate(-90deg);}
+  .group.collapsed .group-body{display:none;}
+  .group-body{padding:6px 0 8px;}
+  .qupai-item{
+    width:100%;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 10px;
+    border:none;background:none;border-radius:3px;
+    color:var(--ink-2);font-size:14px;text-align:left;
+    transition:background .15s,color .15s;
+  }
+  .qupai-item:hover{background:#f1e8d8;}
+  .qupai-item.active{background:var(--red-soft);color:var(--red);font-weight:600;}
+  .qupai-item .cc{font-size:12px;color:var(--ink-3);font-weight:400;flex:none;}
+  .qupai-item.active .cc{color:#b56a62;}
+  .side-empty{padding:26px 10px;color:var(--ink-3);font-size:14px;line-height:1.8;}
+
+  /* ── 右侧详情 ── */
+  .detail{min-width:0;}
+  .detail-head h2{
+    margin:0 0 10px;
+    font-family:"Noto Serif SC","Songti SC","STSong",serif;
+    font-size:36px;font-weight:600;letter-spacing:2px;
+  }
+  .meta{
+    margin:0;
+    font-size:13px;color:var(--ink-3);
+    letter-spacing:.8px;line-height:1.9;
+  }
+  .meta .dot{margin:0 6px;color:var(--line-strong);}
+  .block{margin-top:30px;}
+  .block h3{
+    display:flex;align-items:center;gap:8px;
+    margin:0 0 14px;padding-bottom:9px;
+    font-size:17px;font-weight:600;color:var(--ink);
+    border-bottom:1px solid var(--line);
+  }
+  .sec-num{
+    font-family:"Noto Serif SC","Songti SC",serif;
+    color:var(--red);font-size:17px;
+  }
+  .sec-dot{color:var(--line-strong);font-weight:400;}
+  .block p{
+    margin:0 0 10px;
+    font-size:15px;line-height:1.95;color:var(--ink-2);
+  }
+  .block p:last-child{margin-bottom:0;}
+  .block p.note{font-size:13px;color:var(--ink-3);line-height:1.85;}
+  .source{
+    margin-top:16px!important;padding-top:12px;
+    border-top:1px solid var(--line);
+    font-size:12px!important;color:var(--ink-3)!important;line-height:1.9!important;
+  }
+
+  /* ── 曲谱 ── */
+  .pu-box{
+    border:1px solid var(--line);
+    background:#fbf8f1;
+    border-radius:4px;
+    padding:16px 20px 14px;
+  }
+  .pu-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding-bottom:10px;margin-bottom:10px;
+    border-bottom:1px dashed var(--line);
+    font-size:13px;color:var(--ink-2);
+  }
+  .pu-head strong{font-weight:600;color:var(--ink);}
+  .toggle{
+    display:flex;align-items:center;gap:6px;
+    font-size:12px;color:var(--ink-3);
+    cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  .toggle input{accent-color:var(--red);}
+  .legend{
+    font-size:12px;color:var(--ink-3);
+    margin-bottom:8px;letter-spacing:.4px;line-height:1.9;
+  }
+  .legend b{font-weight:400;}
+  .pu-row{
+    display:flex;align-items:baseline;gap:14px;
+    min-height:34px;
+  }
+  .pu-line{
+    flex:0 0 auto;
+    font-family:"Noto Serif SC","Songti SC","STSong",serif;
+    font-size:19px;letter-spacing:3px;line-height:1.95;
+    color:var(--ink);
+  }
+  .pu-example{
+    display:none;
+    flex:1;min-width:0;
+    font-family:"Noto Serif SC","Songti SC","STSong",serif;
+    font-size:14px;letter-spacing:1px;line-height:1.95;
+    color:var(--ink-3);
+  }
+  .pu-box.show-example .pu-example{display:block;}
+  .sym{display:inline-block;min-width:1em;text-align:center;}
+  .sym.ping{color:var(--green);}
+  .sym.ze{color:var(--brown);}
+  .sym.zhong{color:#8d8375;}
+  .sym.rhyme{color:var(--red);font-weight:600;}
+  .rhyme-tag{
+    display:inline-block;
+    margin-left:2px;padding:1px 2px;
+    border:1px solid #d9a49e;border-radius:2px;
+    font-size:10px;line-height:1;
+    color:var(--red);font-weight:400;
+    letter-spacing:0;vertical-align:super;
+  }
+  .ann{
+    display:inline-block;
+    margin-left:1px;
+    font-size:10px;line-height:1;
+    color:var(--ink-3);
+    letter-spacing:0;vertical-align:super;
+  }
+  .ann[title]{cursor:help;border-bottom:1px dotted #bdb2a0;}
+  .lit{color:var(--ink-2);}
+
+  /* ── 例曲 ── */
+  .example-card{
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:4px;
+    padding:15px 20px 17px;
+  }
+  .example-card + .example-card{margin-top:12px;}
+  .example-author{
+    margin-bottom:9px;
+    font-size:13px;color:var(--ink-2);letter-spacing:1px;
+  }
+  .example-text{
+    border-left:2px solid var(--line-strong);
+    padding-left:14px;
+    font-family:"Noto Serif SC","Songti SC","STSong",serif;
+    font-size:17px;line-height:2.05;letter-spacing:1px;
+    color:var(--ink);
+  }
+
+  .empty{
+    padding:70px 20px;
+    text-align:center;
+    color:var(--ink-3);
+    font-size:15px;line-height:2;
+  }
+  .empty strong{
+    display:block;
+    margin-bottom:8px;
+    font-family:"Noto Serif SC","Songti SC",serif;
+    font-size:24px;font-weight:500;color:var(--ink-2);
+  }
+
+  .footer{
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    margin-top:60px;padding-top:18px;
+    border-top:1px solid var(--line);
+    font-size:12px;line-height:1.85;color:var(--ink-3);
+  }
+
+  /* ── 响应式 ── */
+  @media (max-width:980px){
+    .topbar-inner{gap:16px;padding:0 18px;}
+    .brand-en{display:none;}
+    .nav-link{padding:20px 8px;font-size:13px;}
+    .layout{grid-template-columns:250px minmax(0,1fr);gap:34px;}
+  }
+  @media (max-width:820px){
+    .top-actions .pill:first-child{display:none;}
+    .page{padding:0 20px 60px;}
+    .hero{padding-top:34px;}
+    .hero h1{font-size:34px;}
+    .layout{grid-template-columns:1fr;gap:24px;}
+    .sidebar{
+      position:static;
+      max-height:300px;
+      margin-bottom:6px;
+      padding-right:0;
+      border-bottom:1px solid var(--line);
+    }
+    .search-row select{flex:1 1 160px;width:auto;}
+  }
+  @media (max-width:640px){
+    .topbar-inner{height:56px;padding:0 14px;gap:10px;}
+    .brand-name{font-size:18px;letter-spacing:2px;}
+    .nav-link{padding:18px 7px;font-size:12px;}
+    .top-actions .pill.solid{display:none;}
+    .page{padding:0 16px 52px;}
+    .hero h1{font-size:30px;letter-spacing:3px;}
+    .hero p{font-size:13px;}
+    .search-row{flex-wrap:wrap;gap:10px;}
+    .search-box{flex:1 1 100%;}
+    .search-row select{height:42px;}
+    .btn-search{height:42px;padding:0 22px;}
+    .detail-head h2{font-size:30px;}
+    .pu-row{flex-direction:column;gap:0;}
+    .pu-example{padding-left:2px;}
+    .pu-line{font-size:17px;letter-spacing:2px;}
+    .example-text{font-size:16px;padding-left:12px;}
+    .example-card{padding:14px 16px 15px;}
+  }
+  @media (max-width:440px){
+    .search-row select{flex:1 1 100%;}
+    .btn-search{flex:1 1 100%;}
+    .pu-line{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="seal">曲</span>
+      <span class="brand-name">诗镜</span>
+      <span class="brand-en">Poetry Lens</span>
+    </div>
+    <nav class="menu" aria-label="主导航">
+      <span class="nav-link">品鉴台</span>
+      <span class="nav-link">阅我写诗</span>
+      <span class="nav-link">AI 创作</span>
+      <span class="nav-link">体裁室</span>
+      <span class="nav-link">词牌查询</span>
+      <span class="nav-link active">曲牌查询</span>
+      <span class="nav-link">中国诗人</span>
+      <span class="nav-link">韵脚意象</span>
+      <span class="nav-link">点歌台</span>
+    </nav>
+    <div class="top-actions">
+      <button class="pill" type="button" title="本地曲谱规则">本地规则</button>
+      <button class="pill solid" type="button" title="AI 辅助赏析">AI 增强</button>
+      <span class="music" title="点歌台">♪</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <h1>曲牌查询</h1>
+    <p>参考唐圭璋《元人小令格律》及曲牌名工具书 —— 北曲小令曲牌、宫调、定格曲谱、衬字与用韵格。</p>
+  </section>
+
+  <div class="rule"></div>
+
+  <section class="search-row" aria-label="曲牌搜索">
+    <div class="search-box">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M11 11l3.2 3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="搜索曲牌名或别名，如「天净沙」「折桂令」「山坡羊」">
+    </div>
+    <select id="groupSelect" aria-label="按宫调筛选">
+      <option value="全部">全部宫调</option>
+    </select>
+    <button class="btn-search" id="searchBtn" type="button">查询</button>
+  </section>
+
+  <section class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="曲牌目录"></aside>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </section>
+
+  <footer class="footer">
+    <span>诗镜 · 曲牌查询</span>
+    <span>曲谱与例曲整理自唐圭璋《元人小令格律》（上海古籍出版社 1981 年版），仅供学习参考。</span>
+  </footer>
+</main>
+
+<script>
+const QUPAI_DATA = [{"num":1,"gongdiao":"双调","name":"阿忽令","author":"无名氏","lines":[{"text":"双凤头金钗，","pu":"●○○△可仄叶"},{"text":"一虎口罗鞋。","pu":"●●○△"},{"text":"天然海棠颜色，","pu":"○○●○○▲上"},{"text":"阿纳忽修来。","pu":"○●去●上○△"}],"alias":["阿纳忽"],"desc":"双调小令。四句，以五、五、六、五为常格。"},{"num":2,"gongdiao":"正宫","name":"白鹤子","author":"关汉卿","lines":[{"text":"四时春富贵，","pu":"⊙○○●●"},{"text":"万物酒风流。","pu":"⊙●●○△"},{"text":"澄澄水如蓝，","pu":"⊙⊙●○○"},{"text":"灼灼花如绣。","pu":"⊙●○○▲"}],"alias":[],"desc":"正宫小令。四句，以五、五、五、五为常格，宜写四时景物。"},{"num":3,"gongdiao":"双调","name":"步步娇","author":"商挺","lines":[{"text":"绿柳青青和风荡，","pu":"⊙●○○○○▲"},{"text":"桃李争先放。","pu":"⊙●○○▲"},{"text":"紫燕忙，","pu":"⊙●△"},{"text":"队队衔泥戏雕梁。","pu":"⊙●○○●○△"},{"text":"柳丝黄，","pu":"●○△"},{"text":"堪画在帏屏上。","pu":"⊙●○○▲去"}],"alias":["潘妃曲"],"desc":"又名《潘妃曲》。六句，以七、五、三、七、三、六为常格，宜写闺情。"},{"num":4,"gongdiao":"双调","name":"拨不断","author":"马致远","lines":[{"text":"浙江亭，","pu":"●○△"},{"text":"看潮生，","pu":"●○△"},{"text":"潮来潮去原无定。","pu":"⊙○⊙●○○▲"},{"text":"惟有西山万古青。","pu":"⊙●○○⊙●△"},{"text":"子陵一钓多高兴，","pu":"⊙○⊙●○○▲去"},{"text":"闹中取静。","pu":"⊙○⊙▲去"}],"alias":["续断弦"],"desc":"又名《续断弦》。六句，以三、三、七、七、七、四为常格，宜写归隐。"},{"num":5,"gongdiao":"双调","name":"碧玉箫","author":"关汉卿","lines":[{"text":"秋景堪题，","pu":"⊙●○△"},{"text":"红叶满山溪。","pu":"⊙●●○△"},{"text":"松径偏宜，","pu":"⊙●○△"},{"text":"黄菊远东篱。","pu":"⊙●●○△"},{"text":"正清樽斟泼醅，","pu":"⊙○⊙●△"},{"text":"有白衣劝酒杯。","pu":"○○⊙●△"},{"text":"官品极，","pu":"⊙●△"},{"text":"到底成何济？","pu":"⊙●○○▲去"},{"text":"归，","pu":"△"},{"text":"学取他渊明醉。","pu":"⊙●○○▲去"}],"alias":[],"desc":"双调小令。十句，以四、五、四、五、六、六、三、五、一、五为常格，宜写秋景。"},{"num":6,"gongdiao":"双调","name":"播海令","author":"无名氏","lines":[{"text":"乌帽歪，","pu":"○●△"},{"text":"醉眼开，","pu":"●●△"},{"text":"心快哉。","pu":"○●△"},{"text":"想贤愚今何在？","pu":"●○○○○▲"},{"text":"云遮了庾亮楼，","pu":"○○●○●○"},{"text":"尘生满故国台。","pu":"○○●●●△"},{"text":"幸有金尊解愁怀，","pu":"●●○○●○△"},{"text":"高歌归去来。","pu":"○○○●△"}],"alias":[],"desc":"双调小令。八句，以三、三、三、六、六、七、七、七、五为常格。"},{"num":7,"gongdiao":"中吕","name":"朝天子","author":"张可久","lines":[{"text":"寺前，","pu":"●△"},{"text":"洞天，","pu":"●△"},{"text":"粉翠围屏面；","pu":"⊙●○○▲"},{"text":"隔溪疑是武陵源，","pu":"●○⊙●●⊙△"},{"text":"树影参差见。","pu":"⊙●○○▲"},{"text":"石屋金仙，","pu":"○●○△"},{"text":"岩阿碧藓，","pu":"⊙○⊙▲"},{"text":"湿云飞砚边。","pu":"●○⊙●△"},{"text":"冷泉，","pu":"●△"},{"text":"看猿，","pu":"●△"},{"text":"摇落梅花片。","pu":"⊙●○○▲"}],"alias":["谒金门"],"desc":"又名《谒金门》。十一句，以两字句起，中段五、七、五言，末以两字句、五言收，宜写讽刺与闲适。"},{"num":8,"gongdiao":"双调","name":"沉醉东风","author":"关汉卿","lines":[{"text":"夜月青楼凤箫，","pu":"⊙●去○○●△可仄叶"},{"text":"春风翠髻金翘。","pu":"⊙○⊙●○△"},{"text":"雨云浓，","pu":"⊙⊙○"},{"text":"心肠俏，","pu":"○○▲"},{"text":"俊庞儿玉嫩香娇。","pu":"⊙⊙⊙●去⊙○△可去叶"},{"text":"六幅湘裙一搦腰，","pu":"●去●上○○●上●去△可仄叶"},{"text":"间别来十分瘦了。","pu":"⊙⊙⊙○○●▲上"}],"alias":[],"desc":"双调常用曲牌。句式以七言、六言、五言交错，一、二句多作对仗，末句以去声收束，宜写离情与秋景。"},{"num":9,"gongdiao":"双调","name":"春闺怨","author":"乔吉","lines":[{"text":"不系雕鞍门前柳，","pu":"●●○○○⊙▲上"},{"text":"玉容寂寞见花羞。","pu":"●○○●●○△"},{"text":"冷风吹雨黄昏后，","pu":"⊙○⊙●○○▲去"},{"text":"簾控钩，","pu":"○●△"},{"text":"掩上球楼。","pu":"⊙●○△"},{"text":"风雨替花愁。","pu":"○●●○△"}],"alias":[],"desc":"双调小令。六句，以七、七、七、三、四、五为常格，宜写闺怨。"},{"num":10,"gongdiao":"大石调","name":"初生月儿","author":"无名氏","lines":[{"text":"初生月儿一似弓，","pu":"○○●○⊙●△可仄叶"},{"text":"梦里相逢恩爱同。","pu":"●●○○⊙●△可仄叶"},{"text":"觉来锦被一半空，","pu":"●○●●●●△可仄叶"},{"text":"去无踪，","pu":"●○△"},{"text":"难再逢，","pu":"○●△可仄叶"},{"text":"窗儿外烛影摇红。","pu":"○○●⊙●○△"}],"alias":[],"desc":"大石调小令。六句，以七、七、七、三、三、七为常格，宜写闺情。"},{"num":11,"gongdiao":"双调","name":"得胜令","author":"邓玉宾","lines":[{"text":"万里玉门关，","pu":"⊙●●去○△"},{"text":"七里钓鱼滩；","pu":"●上●●○△"},{"text":"晓日长安近，","pu":"⊙●去○○●可叶"},{"text":"秋风蜀道难。","pu":"⊙○○●△"},{"text":"休干，","pu":"○△"},{"text":"误杀英雄汉，","pu":"⊙●去○○▲"},{"text":"看看，","pu":"○△"},{"text":"星星两鬓斑。","pu":"○○⊙●△"}],"alias":["阵阵赢","凯歌回"],"desc":"又名《阵阵赢》《凯歌回》。八句，以五、五、五、五、二、五、二、五为常格，宜写壮怀。"},{"num":12,"gongdiao":"双调","name":"大德歌","author":"关汉卿","lines":[{"text":"俏冤家，","pu":"⊙⊙△"},{"text":"在天涯。","pu":"●○△"},{"text":"偏那里绿杨堪系马，","pu":"⊙○⊙●▲上、可平叶"},{"text":"困坐南窗下。","pu":"⊙●○○▲去"},{"text":"教对清风想念他，","pu":"○○●●△"},{"text":"蛾眉淡了教谁画？","pu":"⊙○●●○○▲去"},{"text":"瘦岩岩羞戴石榴花。","pu":"⊙●●○△"}],"alias":[],"work":"夏","desc":"双调小令。七句，以三、三、七、五、五、七、七为常格，关汉卿作四首咏四季。"},{"num":13,"gongdiao":"双调","name":"殿前欢","author":"卢挚","lines":[{"text":"小楼红，","pu":"●○△"},{"text":"纱窗斜照月朦胧。","pu":"○○○●●去○△"},{"text":"绣衾不耐春寒冻，","pu":"●○●上●○○▲"},{"text":"簾幙无风，","pu":"○●去○△"},{"text":"烟消宝鼎空。","pu":"○○●●△"},{"text":"难成梦，","pu":"○○▲"},{"text":"辜负了鸾和凤。","pu":"○●○○▲"},{"text":"山长水远，","pu":"○○●●"},{"text":"何日相逢？","pu":"○●去○△"}],"alias":["小妇孩儿","凤将雏"],"desc":"又名《小妇孩儿》《凤将雏》。九句，以三、七、七、四、五、五、三、五、四、五为常格，宜写闺怨。"},{"num":14,"gongdiao":"双调","name":"得胜乐","author":"白朴","lines":[{"text":"独自寝，","pu":"○●●上、可平"},{"text":"难成梦，","pu":"○○▲"},{"text":"睡觉来怀儿里抱空。","pu":"⊙●○⊙●△"},{"text":"六幅罗裙宽褪，","pu":"⊙●上○○⊙●去"},{"text":"玉腕上钏儿松。","pu":"●去⊙●●○△"}],"alias":[],"desc":"双调小令。五句，以三、三、七、六、五为常格。"},{"num":15,"gongdiao":"双调","name":"殿前喜","author":"无名氏","lines":[{"text":"谪仙醉眼何曾开，","pu":"●上○●●○○△"},{"text":"春眠花市侧。","pu":"○○○●▲上"},{"text":"伯伦笑口寻常开，","pu":"●上○●●○○△"},{"text":"荷锸埋，","pu":"●●上△"},{"text":"妨何碍，","pu":"○○▲"},{"text":"糟邱高垒葬残骸，","pu":"○○○●●○△"},{"text":"先生也快哉。","pu":"○○●●△"}],"alias":[],"desc":"双调小令。七句，以七、五、七、三、三、七、五为常格。"},{"num":16,"gongdiao":"双调","name":"对玉环","author":"无名氏","lines":[{"text":"歌舞婵娟，","pu":"○●○△"},{"text":"风流胜玉仙。","pu":"○○●●去△"},{"text":"拆散因缘，","pu":"●上●○△"},{"text":"柳青忒爱钱。","pu":"●○●上●△"},{"text":"佳人蓦上船，","pu":"○○●去●△"},{"text":"书生缘分浅。","pu":"○○○●▲"},{"text":"几句新诗，","pu":"●●○○"},{"text":"金山古寺边；","pu":"○○●●△"},{"text":"一曲琵琶，","pu":"●上●上○○"},{"text":"长江秋月圆。","pu":"○○○●去△"}],"alias":[],"desc":"双调小令。十句，以四、五、四、五、五、五、四、五、四、五为常格。"},{"num":17,"gongdiao":"双调","name":"鱼游春水","author":"无名氏","lines":[{"text":"角门儿关，","pu":"●上○△"},{"text":"夜香残，","pu":"●○△"},{"text":"空着人直等到更阑；","pu":"○○○●●○△"},{"text":"他今夜不来呵咱身上慢。","pu":"○●●上○●▲"},{"text":"闪的我孤单，","pu":"●●上○△"},{"text":"孤单不曾惯，","pu":"○○●上○▲"},{"text":"鲛绡泪不干。","pu":"○○●●上△"}],"alias":[],"desc":"双调小令。八句，以四、三、七、七、五、五、五为常格。"},{"num":18,"gongdiao":"双调","name":"风入松","author":"张可久","lines":[{"text":"琅琅新雨洗湖天，","pu":"⊙○○●●○△"},{"text":"小景六桥边。","pu":"⊙●●○△"},{"text":"西风泼眼山如画，","pu":"⊙○●●○○●"},{"text":"有黄花休恨无钱。","pu":"⊙○⊙⊙●○△"},{"text":"细看茱萸一笑，","pu":"⊙●○○●●可叶"},{"text":"诗翁健似当年。","pu":"⊙○●●○△"}],"alias":["风入松慢"]},{"num":19,"gongdiao":"宫调不明","name":"丰年乐","author":"乔吉","lines":[{"text":"世路艰难，","pu":"●●○△"},{"text":"鬓毛斑。","pu":"●○△"},{"text":"好古退闲，","pu":"●●○△"},{"text":"白云归山。","pu":"●○○△"},{"text":"鸟知还，","pu":"●○△"},{"text":"想起来连云栈。","pu":"●●○○○▲"},{"text":"不如磻溪岸，","pu":"●○○○▲"},{"text":"垂钓竿。","pu":"○●△"}],"alias":[],"desc":"宫调不明小令。八句，句式以四、三、四、四、三、七、五、三为常格。"},{"num":20,"gongdiao":"黄钟","name":"刮地风","author":"赵显宏","lines":[{"text":"春日凝妆上翠楼，","pu":"⊙●○○●●△可仄叶"},{"text":"满目离愁。","pu":"⊙●○△"},{"text":"悔教夫婿觅封侯，","pu":"⊙○⊙●●○△可仄叶"},{"text":"蹙损眉头。","pu":"⊙●○△"},{"text":"园林春到，","pu":"⊙○○●可去叶"},{"text":"物华依旧；","pu":"⊙○○▲"},{"text":"并枕双歌，","pu":"⊙●○○"},{"text":"几时能够？","pu":"⊙○○▲"},{"text":"团圆日是有，","pu":"⊙○●●▲可平叶"},{"text":"相思病怎休？","pu":"⊙○●●△可上叶"},{"text":"都道我减了风流。","pu":"●●○△可上叶"}],"alias":[],"desc":"黄钟宫小令。十一句，句式长短错落，宜写离愁。"},{"num":21,"gongdiao":"正宫","name":"甘草子","author":"薛昂夫","lines":[{"text":"金风发，","pu":"○○▲"},{"text":"飒飒秋香，","pu":"●●○○"},{"text":"冷落在阑干下。","pu":"●●●○○▲"},{"text":"万柳稀，","pu":"●●○"},{"text":"重阳暇，","pu":"○○▲"},{"text":"看红叶，","pu":"●○●"},{"text":"赏黄花。","pu":"●○△"},{"text":"促织儿啾啾添潇洒，","pu":"●●○○○○○▲"},{"text":"陶渊明欢乐煞，","pu":"○○○○●▲"},{"text":"耐冷迎霜鼎内插，","pu":"●●○○●●▲"},{"text":"看雁落平沙。","pu":"●●○△"}],"alias":[],"desc":"正宫小令。十一句，句式长短错落。"},{"num":22,"gongdiao":"南吕","name":"干荷叶","author":"刘秉忠","lines":[{"text":"南高峰，","pu":"○○△可仄不叶"},{"text":"北高峰，","pu":"●上○△"},{"text":"惨淡烟霞洞。","pu":"⊙●○○▲去"},{"text":"宋高宗，","pu":"●○△"},{"text":"一场空，","pu":"●上○△"},{"text":"吴山依旧酒旗风。","pu":"○○○●●○△"},{"text":"两度江南梦。","pu":"⊙●○○▲去"}],"alias":["翠盘秋"],"desc":"又名《翠盘秋》。七句，以「干荷叶」起兴，句式三、三、五、三、三、七、五，多咏物寄慨。"},{"num":23,"gongdiao":"仙吕","name":"后庭花","author":"吕止庵","lines":[{"text":"孤身万里游，","pu":"⊙○⊙●△"},{"text":"寸心千古愁。","pu":"⊙○⊙●△"},{"text":"霜落吴江冷，","pu":"⊙●○○●可叶"},{"text":"云高楚甸秋。","pu":"○○⊙●△"},{"text":"认归舟，","pu":"●○△"},{"text":"风帆无数，","pu":"⊙○○●去妙、可叶"},{"text":"斜阳独倚楼。","pu":"○○○●△"}],"alias":[],"desc":"仙吕小令。七句，以五、五、五、五、三、四、五为常格，宜写羁旅。"},{"num":24,"gongdiao":"中吕","name":"红绣鞋","author":"冯子振","lines":[{"text":"东里先生酒兴，","pu":"⊙●⊙○⊙▲"},{"text":"南州高士文声。","pu":"⊙○⊙●○△"},{"text":"玉龙嘶断采鸾鸣，","pu":"⊙○○●●○△"},{"text":"水空秋月冷，","pu":"⊙○○●▲可不叶"},{"text":"山小暮天青，","pu":"⊙●●○△"},{"text":"苏公堤上景。","pu":"⊙○○●▲上"}],"alias":["朱履曲"],"desc":"又名《朱履曲》。六句，以六、六、七、五、五、五为常格，宜写景与抒情。"},{"num":25,"gongdiao":"双调","name":"胡十八","author":"张养浩","lines":[{"text":"正妙年，","pu":"⊙⊙⊙"},{"text":"不觉的老来到。","pu":"●⊙▲可不叶"},{"text":"思往常，","pu":"⊙⊙⊙"},{"text":"似昨朝。","pu":"●○△"},{"text":"光阴流水不相饶。","pu":"⊙○⊙●●○△"},{"text":"都不如醉了，","pu":"●▲去"},{"text":"睡着，","pu":"●△"},{"text":"任金乌搬废兴，","pu":"⊙⊙○"},{"text":"我只推不知道。","pu":"⊙○▲"}],"alias":[],"desc":"双调小令。九句，句式长短错落，宜写叹世。"},{"num":26,"gongdiao":"双调","name":"河西六娘子","author":"柴野愚","lines":[{"text":"骏马双翻碧玉蹄，","pu":"●●○○●上●去△"},{"text":"青丝鞚黄金羁。","pu":"○○●○○△"},{"text":"入秦楼将在垂杨下系，","pu":"○○○●○○▲"},{"text":"花压帽檐低。","pu":"○●去●○△"},{"text":"风透绣罗衣，","pu":"○●●○△"},{"text":"袅吟鞭月下归。","pu":"●○○●去●△"}],"alias":[],"desc":"双调小令。六句，以七、六、七、五、五、六为常格。"},{"num":27,"gongdiao":"黄钟","name":"节节高","author":"卢挚","lines":[{"text":"雨晴云散，","pu":"●○○●"},{"text":"满江明月；","pu":"●○○▲"},{"text":"风微浪息，","pu":"○○●●"},{"text":"扁舟一叶。","pu":"○○●▲"},{"text":"半夜心，","pu":"●●○"},{"text":"三生梦，","pu":"○○●"},{"text":"万里别。","pu":"●●△"},{"text":"闷倚篷窗睡些。","pu":"●●○○●△"}],"alias":[],"desc":"黄钟宫小令。八句，以四、四、四、四、三、三、三、六为常格。"},{"num":28,"gongdiao":"仙吕","name":"寄生草","author":"无名氏","lines":[{"text":"枯荷底，","pu":"○○●可叶"},{"text":"宿鹭鸶，","pu":"●●△"},{"text":"玉簪香惹蝴蝶翅。","pu":"⊙○⊙●○○▲去声"},{"text":"长空雁写斜行字，","pu":"⊙○⊙●○○▲去声"},{"text":"御沟红叶题传示。","pu":"⊙○⊙●○○▲去声"},{"text":"东篱陶令酒初醒，","pu":"⊙○⊙●●○○"},{"text":"西风了却黄花事。","pu":"⊙○⊙●○○▲去声"}],"alias":[],"desc":"仙吕小令。七句，以三、三、七、七、七、七、七为常格，宜写叹世。"},{"num":29,"gongdiao":"双调","name":"快活年","author":"盍西村","lines":[{"text":"闲来乘兴访渔樵，","pu":"○○○●●○△"},{"text":"寻林泉故交。","pu":"○○○●△"},{"text":"开怀畅饮两三瓢，","pu":"○○●●●○△"},{"text":"只愿身安乐，","pu":"⊙●○○▲去"},{"text":"笑了重还笑。","pu":"⊙●○○▲"},{"text":"沉醉倒。","pu":"●○▲可平叶"}],"alias":[],"desc":"双调小令。六句，以七、五、七、五、五、三为常格，宜写闲适。"},{"num":30,"gongdiao":"双调","name":"落梅风","author":"马致远","lines":[{"text":"渔灯暗，","pu":"○○●可叶"},{"text":"客梦回，","pu":"●上●△可仄叶"},{"text":"一声声滴人心碎。","pu":"●上○○●上○○▲去"},{"text":"孤舟五更家万里，","pu":"⊙○●○○●去▲上、可平叶"},{"text":"是离人几行情泪。","pu":"●○○●○○▲去"}],"alias":["寿阳曲"],"work":"潇湘夜雨","desc":"又名《寿阳曲》。五句，三、三、七、七、七，句句可押，宜写夜景与离愁。"},{"num":31,"gongdiao":"中吕","name":"满庭霜","author":"乔吉","lines":[{"text":"扁舟最小，","pu":"⊙○●▲上、可平叶"},{"text":"纶巾蒲扇，","pu":"⊙○●●可叶"},{"text":"酒瓮诗瓢。","pu":"⊙●○△"},{"text":"樵青拍手渔童笑。","pu":"⊙○⊙●○○▲去"},{"text":"回首金焦，","pu":"⊙●○△"},{"text":"箬笠底风云缥缈，","pu":"⊙●去●○○●▲可平叶"},{"text":"钓竿头活计萧条。","pu":"●○○○●○△"},{"text":"船轻棹，","pu":"○○▲去"},{"text":"一江夜潮，","pu":"●上○●△"},{"text":"明月卧吹箫。","pu":"○●去●○△"}],"alias":["满庭芳"],"desc":"即《满庭芳》。十一句，句式以四、四、四、七、四、七、七、三、四、五为常格，宜写隐逸。"},{"num":32,"gongdiao":"中吕","name":"普天乐","author":"张养浩","lines":[{"text":"水挼蓝，","pu":"●●○可叶"},{"text":"山横黛，","pu":"○○▲"},{"text":"水光山色，","pu":"⊙○⊙●上"},{"text":"掩映书斋。","pu":"●●○△"},{"text":"图画中，","pu":"⊙●○可叶"},{"text":"嚣尘外，","pu":"○○▲"},{"text":"暮醉朝吟何妨碍？","pu":"⊙●○○○○▲"},{"text":"正黄花三径齐开，","pu":"●○○⊙●○△"},{"text":"家山在眼，","pu":"⊙○●●可叶平、上"},{"text":"田园称意，","pu":"⊙○⊙●可叶平、仄"},{"text":"其乐妙无涯。","pu":"⊙●去○△"}],"alias":["黄梅雨"],"work":"大明湖泛舟","desc":"又名《黄梅雨》。十一句，句式以三、三、四、四、三、三、七、七、四、四、五为常格，宜写湖山。"},{"num":33,"gongdiao":"越调","name":"凭阑人","author":"张可久","lines":[{"text":"莺羽金衣舒晚风，","pu":"⊙●○○⊙●△"},{"text":"燕嘴香泥沾乱红。","pu":"⊙●○○⊙●△"},{"text":"翠簾花影重，","pu":"⊙○○●△"},{"text":"玉人春睡浓。","pu":"●去○○●△"}],"alias":["凭栏人"],"desc":"越调小令。四句二十四字，句句押韵，短小精悍，宜写一瞬间的情思。"},{"num":34,"gongdiao":"双调","name":"庆宣和","author":"张可久","lines":[{"text":"云影天光乍有无，","pu":"⊙●○○⊙●△可上叶"},{"text":"老树扶疏。","pu":"⊙●○△"},{"text":"万柄高荷小西湖，","pu":"⊙●○○●○△可去叶"},{"text":"听雨，","pu":"●去▲可平叶"},{"text":"听雨。","pu":"●去▲可平叶"}],"alias":[],"desc":"双调小令。五句，以七、四、七、二、二为常格，末二句叠字，短促有味。"},{"num":35,"gongdiao":"双调","name":"庆东原","author":"白朴","lines":[{"text":"黄金缕，","pu":"○○●可叶"},{"text":"碧玉箫，","pu":"●上●去△"},{"text":"温柔乡里寻常到。","pu":"⊙○⊙●○○▲去"},{"text":"青春过了，","pu":"⊙○●▲上、可平叶"},{"text":"朱颜渐老，","pu":"⊙○●▲上、可平叶"},{"text":"白发凋骚。","pu":"○●上○△"},{"text":"则待强簪花，","pu":"●上●●○○可叶"},{"text":"又恐旁人笑。","pu":"●●○○▲去"}],"alias":[],"desc":"双调小令。八句，以三、三、七、四、四、四、五、五为常格，宜写闲适与怀古。"},{"num":36,"gongdiao":"双调","name":"清江引","author":"贯云石","lines":[{"text":"湘云楚雨归路杳，","pu":"⊙○●⊙○●▲上、可平叶"},{"text":"总是伤怀抱。","pu":"⊙●○○▲去"},{"text":"江声搅暮涛，","pu":"⊙○⊙●△"},{"text":"树影留残照。","pu":"⊙●○○▲去"},{"text":"兰舟把愁都载了，","pu":"⊙⊙●○○●去▲上"}],"alias":["江儿水"],"desc":"又名《江儿水》。五句，以七言起，中三句五言，末句七言，短促流利，宜写归隐与闲情。"},{"num":37,"gongdiao":"双调","name":"秋江送","author":"无名氏","lines":[{"text":"财和气，","pu":"○○●"},{"text":"酒共色，","pu":"●●▲上"},{"text":"四般儿狠利害。","pu":"●○●●▲"},{"text":"成与败，","pu":"○●▲"},{"text":"兴又衰，","pu":"○●△"},{"text":"断送得利名人两鬓白。","pu":"●●●○●●△"},{"text":"将名缰自解，","pu":"○○●▲"},{"text":"利锁顿开；","pu":"●●●△"},{"text":"不索置田宅，","pu":"●上●上●○△"},{"text":"何须趱金帛？","pu":"○○●○△"},{"text":"则不如打稽首疾忙归去来，","pu":"●●○○○●△"},{"text":"人老了也，","pu":"○●●●"},{"text":"少不得北邙山下丘土里埋。","pu":"●上○○●○●△"}],"alias":[],"desc":"双调小令。十三句，句式长短错落。"},{"num":38,"gongdiao":"黄钟","name":"人月圆","author":"徐再思","lines":[{"text":"江皋楼观前朝寺，","pu":"⊙○⊙●○○●"},{"text":"秋色入秦淮。","pu":"⊙●●○△"},{"text":"败垣芳草，","pu":"⊙○○●"},{"text":"空廊落叶，","pu":"⊙○⊙●"},{"text":"深砌苍苔。","pu":"⊙●○△"},{"text":"远人南去，","pu":"⊙○⊙●"},{"text":"夕阳西下，","pu":"●○⊙●"},{"text":"江水东来。","pu":"⊙●○△"},{"text":"木兰花在、","pu":"●○⊙▲可不叶"},{"text":"山僧试问，","pu":"⊙○⊙●"},{"text":"知为谁开？","pu":"⊙●○△"}],"alias":["青衫湿"],"work":"甘露怀古","desc":"黄钟宫小令。十一句四十八字，上片以七、五起，下片四言排比，末以五言收，宜写怀古与闲适。"},{"num":39,"gongdiao":"正宫","name":"塞鸿秋","author":"张可久","lines":[{"text":"断桥流水西林渡，","pu":"⊙○⊙●○○▲"},{"text":"暗香疏影梅花路，","pu":"⊙○⊙●○○▲"},{"text":"蹇驴破帽登山去，","pu":"⊙○⊙●○○▲"},{"text":"夕阳古寺题诗处。","pu":"⊙○⊙●○○▲"},{"text":"树头啼翠禽，","pu":"⊙○⊙●⊙"},{"text":"水面飞白鹭，","pu":"⊙●○⊙▲"},{"text":"伤心和靖先生墓。","pu":"⊙○⊙●○○▲"}],"alias":[],"desc":"正宫小令。七句，前四句为七言，五、六句五言对仗，末句七言，宜写怀古与秋思。"},{"num":40,"gongdiao":"正宫","name":"双鸳鸯","author":"王恽","lines":[{"text":"驿尘红，","pu":"●○△"},{"text":"荔枝风，","pu":"●○△"},{"text":"吹断繁华一梦空。","pu":"⊙●○○●●△"},{"text":"玉辇不来宫殿闭，","pu":"⊙●⊙○○●●"},{"text":"青山依旧御墙中。","pu":"⊙○○●●○△"}],"alias":[],"desc":"正宫小令。五句，以三、三、七、七、七为常格。"},{"num":41,"gongdiao":"中吕","name":"上小楼","author":"张可久","lines":[{"text":"寒潭玉龙，","pu":"○○●去△"},{"text":"仙山么凤，","pu":"○○○▲去"},{"text":"春断南枝，","pu":"○●○○"},{"text":"人在西楼，","pu":"○●○○"},{"text":"笛怨东风。","pu":"○●○△"},{"text":"曲未终，","pu":"●上●△"},{"text":"酒不空，","pu":"⊙●上△"},{"text":"罗浮仙梦，","pu":"○○○▲去"},{"text":"月黄昏暗香浮动。","pu":"●去○⊙●○○▲"}],"alias":[],"desc":"中吕小令。九句，以四、四、四、四、四、三、三、四、七为常格，宜写怀古。"},{"num":42,"gongdiao":"中吕","name":"山坡羊","author":"张可久","lines":[{"text":"衣松罗扣，","pu":"⊙○⊙▲去"},{"text":"尘生鸳甃，","pu":"⊙○⊙▲去"},{"text":"芳容更比年时瘦。","pu":"⊙○⊙●○○▲去"},{"text":"看吴钩，","pu":"●○△"},{"text":"听秦讴，","pu":"●○△"},{"text":"别离滋味今番又。","pu":"⊙○⊙●○○▲去"},{"text":"湖上藕花堤上柳，","pu":"⊙●⊙○○●▲上、可平叶"},{"text":"飕，","pu":"△可不叶"},{"text":"浑是秋；","pu":"⊙●△可上叶"},{"text":"愁，","pu":"△可不叶"},{"text":"休上楼。","pu":"⊙●△可上叶"}],"alias":["山坡里羊"],"work":"闺情","desc":"又名《山坡里羊》。以四、四、七起，中段三、三、七、七，末四句作一、三、一、三的对仗收束，宜抒怀古、叹世之情。"},{"num":43,"gongdiao":"中吕","name":"升平乐","author":"徐再思","lines":[{"text":"雪儿娇小歌金缕，","pu":"⊙○⊙●○○▲"},{"text":"老子婆娑倒玉壶，","pu":"⊙●○○●●△"},{"text":"满身花影倩人扶。","pu":"⊙○⊙●●○△"},{"text":"昨宵不记，","pu":"○○●●可叶"},{"text":"雕鞍归去，","pu":"⊙○⊙▲可不叶"},{"text":"问今朝酒醒何处？","pu":"●○○●○○▲去"}],"alias":[]},{"num":44,"gongdiao":"南吕","name":"四块玉","author":"马致远","lines":[{"text":"翠竹边，","pu":"⊙●○可平叶"},{"text":"青松侧，","pu":"○○▲上"},{"text":"竹影松声两茅斋。","pu":"●●○○●○△"},{"text":"太平幸得闲身在，","pu":"⊙○⊙●○○▲去"},{"text":"三径修，","pu":"⊙●○可叶"},{"text":"五柳栽，","pu":"⊙●△"},{"text":"归去来。","pu":"⊙●△可上叶"}],"alias":[],"work":"恬退","desc":"南吕小令。七句，以三、三、七、七、三、三、三为常格，短句促节，宜写别情与感叹。"},{"num":45,"gongdiao":"双调","name":"水仙子","author":"徐再思","lines":[{"text":"玉纤流恨出冰丝，","pu":"●去○⊙●●上○△"},{"text":"瓠齿和春吐怨辞。","pu":"⊙●○○●●△"},{"text":"秋波送巧传心事，","pu":"⊙○⊙●○○▲"},{"text":"似邻船初听时，","pu":"○○⊙●△可上叶"},{"text":"问江州司马何之？","pu":"⊙○●●○△"},{"text":"青衫泪，","pu":"⊙○●可叶"},{"text":"锦字诗，","pu":"⊙●△可上叶"},{"text":"总是相思。","pu":"⊙●○△"}],"alias":["凌波仙","湘妃怨","冯夷曲"],"desc":"又名《凌波仙》《湘妃怨》。八句，以三组七言起，中段短句转折，末以四言收束，声情流丽，宜写相思与羁旅。"},{"num":46,"gongdiao":"双调","name":"山丹花","author":"无名氏","lines":[{"text":"昨朝满树花正开，","pu":"○○●●○●△"},{"text":"蝴蝶来，","pu":"○○△"},{"text":"蝴蝶来。","pu":"○○△"},{"text":"今朝花落萎苍苔，","pu":"○○○●●○△"},{"text":"不见蝴蝶来，","pu":"●●○○△"},{"text":"蝴蝶来。","pu":"○○△"}],"alias":[],"desc":"双调小令。六句，以七、三、三、七、五、三为常格。"},{"num":47,"gongdiao":"双调","name":"十棒鼓","author":"无名氏","lines":[{"text":"簪冠戴了，","pu":"○○●▲"},{"text":"麻袍宽超。","pu":"○○○△可仄叶"},{"text":"一条藜杖，","pu":"●○⊙●"},{"text":"自带椰瓢。","pu":"⊙●○△"},{"text":"沿门化得，","pu":"⊙○●⊙"},{"text":"化得皮袋饱。","pu":"●⊙○●▲可平叶"},{"text":"旁人休笑，","pu":"○⊙○▲可平叶"},{"text":"甘心守分学修道。","pu":"○○●●○○▲"},{"text":"乐乐陶陶，","pu":"●●○△可仄叶"},{"text":"春花秋月，","pu":"○○○●"},{"text":"秋月何时了？","pu":"○●○○▲可平叶"},{"text":"心中欢乐。","pu":"○⊙○▲可平叶"},{"text":"且自清闲直到老，","pu":"●●○○○●▲"},{"text":"散诞逍遥。","pu":"●●○△"}],"alias":[],"desc":"双调小令。十四句以上，句式长短错落，宜写叹世。"},{"num":48,"gongdiao":"越调","name":"霜角","author":"张可久","lines":[{"text":"初日沧凉，","pu":"○●○△"},{"text":"海霞摇曙光。","pu":"⊙○○●△"},{"text":"几摺好山如画，","pu":"⊙●⊙○⊙●"},{"text":"晴霭霭，","pu":"○●●"},{"text":"郁苍苍。","pu":"●○△"},{"text":"众芳，","pu":"⊙△"},{"text":"云景香。","pu":"⊙●△"},{"text":"道人眠石床，","pu":"⊙○○●△"},{"text":"唤起南华梦蝶，","pu":"⊙●○○⊙●"},{"text":"莺啼在，","pu":"○⊙●"},{"text":"绿垂杨。","pu":"●○△"}],"alias":[],"desc":"越调小令。十一句，句式以四、五、六、三、三、二、三、五、六、三、三为常格。"},{"num":49,"gongdiao":"宫调不明","name":"时新乐","author":"周文质","lines":[{"text":"金妆宝剑藏龙口，","pu":"○○⊙●⊙○▲"},{"text":"玉带红绒皇宜授。","pu":"●●○○⊙○▲"},{"text":"男儿得志秋，","pu":"○○●●△"},{"text":"旌旗影里骤骅骝。","pu":"○○⊙●●○△"},{"text":"满斟玉瓯，","pu":"●○●△"},{"text":"笙歌齐奏，","pu":"○○○▲"},{"text":"喧满凤凰楼。","pu":"⊙●●○△"},{"text":"喧满凤凰楼。","pu":"⊙●●○△"}],"alias":[],"desc":"宫调不明小令。八句，句式长短错落。"},{"num":50,"gongdiao":"宫调不明","name":"三棒鼓声频","author":"曹德","lines":[{"text":"先生醉也。","pu":"○○●▲"},{"text":"童子扶着，","pu":"○●○○"},{"text":"有诗便写，","pu":"●○●▲"},{"text":"无酒重赊。","pu":"○●○△"},{"text":"山声野调欲唱些，","pu":"○○●●●●△"},{"text":"俗事休说。","pu":"○●○▲"},{"text":"问青天借得松间月，","pu":"●○○●●○○▲"},{"text":"陪伴今夜。","pu":"○●○▲"},{"text":"长安此时春梦热，","pu":"○○●○○○▲"},{"text":"多少豪杰，","pu":"○●○△"},{"text":"明朝镜中头似雪，","pu":"○○●○○●▲"},{"text":"乌帽难遮。","pu":"○●○△"},{"text":"星般大县儿难弃舍，","pu":"○○●●○○●▲"},{"text":"晚入庐山社。","pu":"●●○○▲"},{"text":"比及眉未攒，","pu":"●○○●○"},{"text":"腰曾折，","pu":"○○△"},{"text":"迟了也去官陶靖节。","pu":"○●●●○○●▲"}],"alias":[],"desc":"宫调不明小令。十七句，句式长短错落。"},{"num":51,"gongdiao":"仙吕","name":"太常引","author":"张可久","lines":[{"text":"断塘流水洗凝脂，","pu":"⊙○⊙●●○△"},{"text":"早起索吟诗。","pu":"⊙●●○△"},{"text":"何处觅西施，","pu":"⊙●●○△"},{"text":"垂杨柳萧萧鬓丝。","pu":"⊙⊙●○○●△"},{"text":"银匙藻井，","pu":"⊙○●●"},{"text":"粉香梅圃，","pu":"⊙○⊙●"},{"text":"万瓦玉参差。","pu":"⊙●●○△"},{"text":"一曲乐天词，","pu":"●●●○△"},{"text":"富贵似吴王在时。","pu":"⊙⊙●○○●△"}],"alias":[],"desc":"仙吕小令。九句，以七、五、五、七、四、四、五、五、七为常格，宜写怀古。"},{"num":52,"gongdiao":"越调","name":"天净沙","author":"马致远","lines":[{"text":"枯藤老树昏鸦，","pu":"⊙○⊙●○△"},{"text":"小桥流水人家。","pu":"⊙○⊙●○△"},{"text":"古道西风瘦马，","pu":"⊙●○○●去▲可平叶"},{"text":"夕阳西下，","pu":"○○⊙▲去"},{"text":"断肠人在天涯。","pu":"⊙○⊙●○△"}],"alias":["塞上秋"],"work":"秋思","desc":"又名《塞上秋》。五句二十八字，前三句为三组六言，多用名词意象并置，第四句四言转折，末句六言收束，最宜写秋景与羁旅之思。"},{"num":53,"gongdiao":"越调","name":"梧叶儿","author":"关汉卿","lines":[{"text":"别离易，","pu":"○○●可叶"},{"text":"相见难，","pu":"⊙●△"},{"text":"何处锁雕鞍？","pu":"⊙●●○△"},{"text":"春将去，","pu":"○○●可叶"},{"text":"人未还，","pu":"⊙●△"},{"text":"这其间，","pu":"●○△"},{"text":"殃及杀愁眉泪眼。","pu":"⊙⊙⊙○○●▲上、可平叶"}],"alias":["知秋令","碧梧秋"],"desc":"又名《知秋令》《碧梧秋》。七句，以三、三、五、三、三、三、七为常格，宜写离情。"},{"num":54,"gongdiao":"中吕","name":"喜春来","author":"白朴","lines":[{"text":"知荣知辱去牢缄口，","pu":"⊙○⊙●○○▲"},{"text":"谁是谁非暗点头，","pu":"⊙●○○⊙●△"},{"text":"诗书丛里且淹留。","pu":"⊙○⊙●●○△"},{"text":"闲袖手，","pu":"○●▲可平叶"},{"text":"贫煞上也风流。","pu":"⊙●●○△"}],"alias":["阳春曲"],"desc":"又名《阳春曲》。五句二十九字，以三个七言句起，末以三、五言收，宜写春景与宴饮。"},{"num":55,"gongdiao":"双调","name":"新时令","author":"无名氏","lines":[{"text":"郑元和，","pu":"●○○"},{"text":"当初有家缘。","pu":"○○●○△"},{"text":"骑骏马，","pu":"○●●"},{"text":"来过粉墙边。","pu":"○○●○△"},{"text":"一段风流，","pu":"●●○○"},{"text":"佳人二八年。","pu":"○○●●△"},{"text":"四目相窥，","pu":"●●○○"},{"text":"才郎三坠鞭。","pu":"○○○●△"},{"text":"心坚石也穿，","pu":"○○○●△"},{"text":"如鱼似水效鹣鹣。","pu":"○○●●●○△"},{"text":"郎君梦撒毡，","pu":"○○●●△"},{"text":"鸨儿苦爱钱，","pu":"●○●●△"},{"text":"瓦罐爻槌，","pu":"●●○○"},{"text":"凄凉受万千。","pu":"○○●●△"},{"text":"夜宿悲田，","pu":"●●○△"},{"text":"则为李亚仙。","pu":"●○●●△"}],"alias":[],"desc":"双调小令。十六句，句式长短错落。"},{"num":56,"gongdiao":"越调","name":"小桃红","author":"马致远","lines":[{"text":"画堂春暖绣帏重，","pu":"⊙○⊙●●○△"},{"text":"宝篆香微动。","pu":"⊙●○○▲去"},{"text":"此外虚名要何用？","pu":"⊙●○○●○▲去"},{"text":"醉乡中，","pu":"●○△"},{"text":"东风唤醒梨花梦。","pu":"⊙○⊙●○○▲去"},{"text":"主人爱客，","pu":"●○⊙●可平叶"},{"text":"寻常迎送。","pu":"⊙○⊙▲去、可不叶"},{"text":"鹦鹉在金笼。","pu":"⊙●●○△"}],"alias":["平湖乐","采莲曲"],"desc":"又名《平湖乐》《采莲曲》。八句，以七、五、七、三、七、四、四、五为常格，宜写江南风物。"},{"num":57,"gongdiao":"中吕","name":"齐天乐","author":"张可久","lines":[{"text":"人生底事辛苦？","pu":"○○●●○▲可平叶"},{"text":"枉被儒冠误。","pu":"⊙●○○▲"},{"text":"读书，","pu":"○△"},{"text":"图、","pu":"△"},{"text":"驷马高车；","pu":"⊙●○△"},{"text":"但沾着者也之乎。","pu":"●○○●●○△"},{"text":"区区，","pu":"○△"},{"text":"牢落江湖，","pu":"⊙●去○△可不叶"},{"text":"奔走在仕途。","pu":"○●●△可仄叶"},{"text":"半纸虚名，","pu":"●●○○"},{"text":"十载功夫；","pu":"○●○△"},{"text":"人传梁甫吟，","pu":"⊙●○"},{"text":"自献长门赋，","pu":"○○▲"},{"text":"谁三顾茅庐。","pu":"⊙●○△"}],"alias":[],"desc":"中吕小令。十四句，句式长短错落，宜写身世之感。"},{"num":58,"gongdiao":"正宫","name":"鹦鹉曲","author":"白贲","lines":[{"text":"侬家鹦鹉洲边住，","pu":"○○⊙●○○▲去"},{"text":"是个不识字渔父。","pu":"⊙●●●●○▲上"},{"text":"浪花中一叶扁舟，","pu":"●○○●●○○"},{"text":"睡煞江南烟雨。","pu":"●●○○○▲上"},{"text":"觉来时满眼青山，","pu":"●○○⊙●○○"},{"text":"抖擞绿蓑归去；","pu":"●●●○○▲去"},{"text":"算从前错怨天公，","pu":"●○○●●○○"},{"text":"甚也有安排我处。","pu":"●●●○○●▲去"}],"alias":["黑漆弩"],"work":"渔父","desc":"又名《黑漆弩》。八句，句式以七、六、七、六交错，多写渔父、归隐之趣。"},{"num":59,"gongdiao":"中吕","name":"迎仙客","author":"李致远","lines":[{"text":"吹落红，","pu":"⊙●△可仄叶"},{"text":"楝花风，","pu":"●○△"},{"text":"深院垂杨轻雾中。","pu":"⊙●⊙○○●△可仄叶"},{"text":"小窗闲，","pu":"●○○可叶"},{"text":"停绣工，","pu":"⊙●△可仄叶"},{"text":"簾幕重重，","pu":"⊙●○△"},{"text":"不锁相思梦。","pu":"⊙●○○▲去"}],"alias":[],"desc":"中吕小令。七句，以三、三、七、三、三、四、五为常格，宜写相思。"},{"num":60,"gongdiao":"南吕","name":"阅金经","author":"贯云石","lines":[{"text":"泪溅描金袖，","pu":"●●○○●可叶"},{"text":"不知心为谁。","pu":"●○○●△"},{"text":"芳草萋萋人未归，","pu":"⊙●○○⊙●△"},{"text":"期，","pu":"△"},{"text":"一春鱼雁稀。","pu":"⊙○⊙●△"},{"text":"人憔悴，","pu":"○○▲"},{"text":"愁堆八字眉。","pu":"⊙○⊙●△"}],"alias":["金字经"]},{"num":61,"gongdiao":"南吕","name":"玉娇枝","author":"乔吉","lines":[{"text":"山间林下，","pu":"○○○▲"},{"text":"有草舍蓬窗幽雅，","pu":"○○⊙▲"},{"text":"苍松翠竹堪图画。","pu":"○○⊙●○○▲"},{"text":"近烟村三四家，","pu":"●○○⊙●△"},{"text":"飘飘好梦随落花，","pu":"⊙○●●○●△"},{"text":"纷纷世味如嚼蜡。","pu":"○○⊙●○○▲"},{"text":"一任他苍头皓发，","pu":"○○●▲"},{"text":"莫劳顿心猿意马。","pu":"●○●○○●▲"}],"alias":["玉交枝"]},{"num":62,"gongdiao":"双调","name":"妖神急","author":"无名氏","lines":[{"text":"珠簾闲玉钩，","pu":"○○○●△"},{"text":"宝篆冷金兽。","pu":"●●●○▲"},{"text":"银筝锦瑟，","pu":"○○●●"},{"text":"生疏了弦上手。","pu":"○○○●▲"},{"text":"恩情纸叶薄，","pu":"○○●●○"},{"text":"人比花枝瘦。","pu":"○●○○▲"},{"text":"雕鞍去，","pu":"○○●"},{"text":"眉黛愁；","pu":"○●△"},{"text":"数归期三月三，","pu":"○○○●○"},{"text":"不觉的又过了中秋。","pu":"●●○△"}],"alias":["祅神急"]},{"num":63,"gongdiao":"仙吕","name":"醉中天","author":"白朴","lines":[{"text":"疑是杨妃在，","pu":"⊙●○○▲"},{"text":"怎脱马嵬灾。","pu":"⊙●●○△"},{"text":"曾与明皇捧砚来，","pu":"⊙●○○⊙●△"},{"text":"美脸风流杀。","pu":"⊙●○○▲去声"},{"text":"叵奈挥毫李白，","pu":"⊙●○○●△可仄叶"},{"text":"觑着娇态，","pu":"●○○▲"},{"text":"洒松烟点破桃腮。","pu":"○○⊙●○△"}],"alias":[],"work":"佳人脸上黑痣","desc":"仙吕小令。七句，以五、五、七、五、六、四、七为常格，宜写人物。"},{"num":64,"gongdiao":"仙吕","name":"醉扶归","author":"关汉卿","lines":[{"text":"十指如枯笋，","pu":"⊙●○○▲"},{"text":"和袖捧金樽。","pu":"⊙●●○△"},{"text":"搊杀银筝字不真，","pu":"⊙●○○●●△"},{"text":"揉痒天生钝。","pu":"⊙●○○▲"},{"text":"纵有相思泪痕，","pu":"●●○○●△"},{"text":"索把拳头揾。","pu":"●●○○▲去声"}],"alias":[],"desc":"仙吕小令。六句，以五、五、七、五、六、五为常格，宜写闺情。"},{"num":65,"gongdiao":"中吕","name":"醉高歌","author":"姚燧","lines":[{"text":"十年燕市歌声，","pu":"○○⊙●○△"},{"text":"几点吴霜鬓影；","pu":"⊙●○○●▲上"},{"text":"西风吹老鲈鱼兴，","pu":"⊙○⊙●○○▲去"},{"text":"晚节桑榆暮景。","pu":"⊙●○○●▲上"}],"alias":[],"desc":"中吕小令。四句，以六、六、七、六为常格，短小精悍。"},{"num":66,"gongdiao":"双调","name":"折桂令","author":"张可久","lines":[{"text":"唤西施伴我西游，","pu":"○○⊙●○△"},{"text":"客路依依，","pu":"⊙●○○"},{"text":"烟水悠悠。","pu":"⊙●○△"},{"text":"翠树啼鹃，","pu":"⊙●○○"},{"text":"青天旅雁，","pu":"⊙○⊙●"},{"text":"白雪盟鸥。","pu":"⊙●上○△"},{"text":"人倚梨花病酒，","pu":"⊙●○○●▲可平叶"},{"text":"月明杨柳维舟。","pu":"⊙○⊙●○△"},{"text":"试上层楼，","pu":"⊙●○△"},{"text":"绿满江南，","pu":"⊙●○○"},{"text":"红褪春愁。","pu":"⊙●○△"}],"alias":["蟾宫曲","天香引","步蟾宫"],"desc":"又名《蟾宫曲》《天香引》。句式长短错落，四言、六言、七言交错，适合铺叙与抒情，是双调中使用最多的曲牌之一。"},{"num":67,"gongdiao":"双调","name":"驻马听","author":"白朴","lines":[{"text":"裂石穿云，","pu":"●●○○"},{"text":"玉管宜横清更洁。","pu":"●●○○○●▲上、可平叶"},{"text":"霜天沙漠，","pu":"○○○●去"},{"text":"鹧鸪风里欲偏斜。","pu":"●○○●●去○△"},{"text":"凤凰台上暮云遮，","pu":"●○○●●○△"},{"text":"梅花惊作黄昏雪。","pu":"○○○●○○▲上"},{"text":"人静也，","pu":"○●▲上、可平叶"},{"text":"一声吹落江楼月。","pu":"●上○○●去○○▲去"}],"alias":[],"work":"吹","desc":"双调小令。八句，以四、七、四、七、七、七、三、七为常格，宜写吹奏与边塞。"},{"num":68,"gongdiao":"越调","name":"寨儿令","author":"查德卿","lines":[{"text":"烟艇闲，","pu":"⊙●△"},{"text":"雨蓑干，","pu":"●○△"},{"text":"渔翁醉醒江上还。","pu":"○○●○○●△可上叶"},{"text":"啼鸟关关，","pu":"⊙●○△"},{"text":"流水潺潺，","pu":"⊙●○△"},{"text":"乐似富春山。","pu":"⊙●●○△"},{"text":"数声柔橹江湾，","pu":"⊙○⊙●○△"},{"text":"一钩香饵波寒；","pu":"⊙○⊙●○△"},{"text":"回头观兔魄，","pu":"⊙○○●●上"},{"text":"失意放渔竿。","pu":"⊙●●○△"},{"text":"看，","pu":"△"},{"text":"流下蓼花滩。","pu":"⊙●●○△"}],"alias":["柳营曲"],"desc":"又名《柳营曲》。句式长短错落，以三言、七言、五言交错，末以一字句领起，宜写渔樵闲适。"},{"num":69,"gongdiao":"仙吕","name":"一半儿","author":"白朴","lines":[{"text":"云鬟雾鬓胜堆鸦，","pu":"⊙○⊙●●○○△"},{"text":"浅露金莲簌绛纱，","pu":"⊙●○○○去○△"},{"text":"不比等闲墙外花。","pu":"⊙●⊙○○去○△"},{"text":"骂你个俏冤家，","pu":"●去○○△"},{"text":"一半儿难当一半儿耍。","pu":"一半儿○○一半儿上△"}],"chars":33,"juList":[7,7,7,3,9],"alias":[],"work":"题情","desc":"仙吕小令。五句三十三字，末句定格作「一半儿……一半儿……」，语带俏皮，宜写闺情。"}];
+
+
+const GROUP_ORDER = ['黄钟','正宫','仙吕','南吕','中吕','大石调','越调','双调','宫调不明'];
+const GROUP_LABEL = {
+  '黄钟':'黄钟宫', '正宫':'正宫', '仙吕':'仙吕宫', '南吕':'南吕宫',
+  '中吕':'中吕宫', '大石调':'大石调', '越调':'越调', '双调':'双调', '宫调不明':'宫调不明'
+};
+const SYM = {'⊙':'中','○':'平','●':'仄','△':'平','▲':'仄'};
+const ANN = ['可平叶','可仄叶','可不叶','可上叶','可去叶','去声','可叶','去','上','妙'];
+
+const state = { q: '', group: '全部', active: '' };
+const collapsed = new Set();
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function parsePu(pu){
+  const out = [];
+  let i = 0;
+  while (i < pu.length){
+    const ch = pu[i];
+    if (SYM[ch]){
+      let ann = '';
+      let j = i + 1;
+      while (j < pu.length && !SYM[pu[j]]){
+        const a = ANN.find(x => pu.startsWith(x, j));
+        if (!a) break;
+        ann += a;
+        j += a.length;
+      }
+      out.push({ kind:'sym', ch, char:SYM[ch], rhyme:(ch === '△' || ch === '▲'), ann });
+      i = j;
+    } else {
+      const a = ANN.find(x => pu.startsWith(x, i));
+      if (a){
+        out.push({ kind:'ann', text:a });
+        i += a.length;
+      } else {
+        let j = i + 1;
+        while (j < pu.length && !SYM[pu[j]] && !ANN.some(x => pu.startsWith(x, j))) j++;
+        out.push({ kind:'lit', text:pu.slice(i, j) });
+        i = j;
+      }
+    }
+  }
+  return out;
+}
+
+function countSym(pu){
+  return parsePu(pu).filter(t => t.kind === 'sym').length;
+}
+function hasRhyme(pu){
+  return parsePu(pu).some(t => t.kind === 'sym' && t.rhyme);
+}
+function juList(e){
+  return e.juList || e.lines.map(l => countSym(l.pu));
+}
+function charCount(e){
+  return e.chars || juList(e).reduce((a,b) => a+b, 0);
+}
+function labelOf(e){
+  return GROUP_LABEL[e.gongdiao] || e.gongdiao;
+}
+function rhymeLines(e){
+  return e.lines.map((l,i) => hasRhyme(l.pu) ? i+1 : 0).filter(Boolean);
+}
+function optionalRhymeLines(e){
+  return e.lines.map((l,i) => l.pu.includes('可不叶') ? i+1 : 0).filter(Boolean);
+}
+function rhymeShort(e){
+  const rl = rhymeLines(e);
+  const opt = optionalRhymeLines(e);
+  let s = rl.length === e.lines.length
+    ? `句句押韵（第 1—${e.lines.length} 句）`
+    : `第 ${rl.join('、')} 句`;
+  if (opt.length) s += `（第 ${opt.join('、')} 句可不叶）`;
+  return s;
+}
+function rhymeInfo(e){
+  const rl = rhymeLines(e);
+  const opt = optionalRhymeLines(e);
+  let s = rl.length === e.lines.length
+    ? `句句押韵（第 1—${e.lines.length} 句）`
+    : `第 ${rl.join('、')} 句押韵`;
+  if (opt.length) s += `；其中第 ${opt.join('、')} 句谱注「可不叶」，可韵可不韵`;
+  return s + '。';
+}
+
+function annText(a){
+  if (!a) return '';
+  if (a.includes('去')) return '去';
+  if (a.includes('上')) return '上';
+  if (a.includes('可')) return '可';
+  if (a.includes('妙')) return '妙';
+  return '';
+}
+
+function renderPuLine(pu){
+  return parsePu(pu).map(t => {
+    if (t.kind === 'lit'){
+      return t.text === '、' ? '' : `<span class="lit">${esc(t.text)}</span>`;
+    }
+    if (t.kind === 'ann'){
+      const s = annText(t.text);
+      return s ? `<span class="ann" title="${esc(t.text)}">${s}</span>` : '';
+    }
+    const cls = t.rhyme ? 'rhyme' : (t.ch === '⊙' ? 'zhong' : (t.ch === '○' ? 'ping' : 'ze'));
+    let html = `<span class="sym ${cls}">${t.char}</span>`;
+    if (t.rhyme) html += '<span class="rhyme-tag">韵</span>';
+    if (t.ann){
+      const s = annText(t.ann);
+      if (s) html += `<span class="ann" title="${esc(t.ann)}">${s}</span>`;
+    }
+    return html;
+  }).join('');
+}
+
+function getFiltered(){
+  const q = state.q.trim().toLowerCase();
+  return QUPAI_DATA.filter(e => {
+    if (state.group !== '全部' && e.gongdiao !== state.group) return false;
+    if (!q) return true;
+    const hay = [e.name, e.author, labelOf(e), ...(e.alias || [])].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function buildGroupSelect(){
+  const sel = $('#groupSelect');
+  const groups = GROUP_ORDER.filter(g => QUPAI_DATA.some(e => e.gongdiao === g));
+  sel.innerHTML = '<option value="全部">全部宫调</option>' +
+    groups.map(g => `<option value="${esc(g)}">${esc(GROUP_LABEL[g] || g)}</option>`).join('');
+}
+
+function renderSidebar(){
+  const sb = $('#sidebar');
+  const filtered = getFiltered();
+  if (!filtered.length){
+    sb.innerHTML = '<div class="side-empty">没有匹配的曲牌，试试其他关键词或切换宫调。</div>';
+    return;
+  }
+  let html = '';
+  GROUP_ORDER.forEach(g => {
+    const items = filtered.filter(e => e.gongdiao === g);
+    if (!items.length) return;
+    const isCollapsed = collapsed.has(g);
+    html += `<div class="group${isCollapsed ? ' collapsed' : ''}" data-group="${esc(g)}">
+      <button class="group-head" type="button" aria-expanded="${!isCollapsed}">
+        <span>${esc(GROUP_LABEL[g] || g)} <span class="count">（${items.length}）</span></span>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="group-body">
+        ${items.map(e => `<button class="qupai-item${e.name === state.active ? ' active' : ''}" type="button" data-name="${esc(e.name)}">
+          <span>${esc(e.name)}</span><span class="cc">${charCount(e)}字</span>
+        </button>`).join('')}
+      </div>
+    </div>`;
+  });
+  sb.innerHTML = html;
+}
+
+function renderDetail(e){
+  const jl = juList(e);
+  const cc = charCount(e);
+  const alias = (e.alias && e.alias.length)
+    ? `又名《${e.alias.join('》、《')}》<span class="dot">·</span>`
+    : '';
+  const meta = `${alias}${esc(labelOf(e))}<span class="dot">·</span>小令<span class="dot">·</span>${cc}字<span class="dot">·</span>${jl.length}句`;
+  const puRows = e.lines.map(l => `<div class="pu-row">
+      <div class="pu-line">${renderPuLine(l.pu)}</div>
+      <div class="pu-example">${esc(l.text)}</div>
+    </div>`).join('');
+  const exampleText = e.lines.map(l => esc(l.text)).join('');
+  const work = e.work ? `《${esc(e.work)}》` : '';
+  const desc = e.desc
+    ? `<p>${esc(e.desc)}</p>`
+    : `<p>${esc(e.name)}为${esc(labelOf(e))}北曲小令，定格 ${jl.length} 句、${cc} 字，句式与用韵见上。</p>`;
+
+  $('#detail').innerHTML = `
+    <header class="detail-head">
+      <h2>《${esc(e.name)}》</h2>
+      <p class="meta">${meta}</p>
+    </header>
+
+    <section class="block">
+      <h3><span class="sec-num">一</span><span class="sec-dot">·</span>格律说明</h3>
+      <p>此调属${esc(labelOf(e))}，定格 ${jl.length} 句、${cc} 字。句式：${jl.join('、')}。${rhymeInfo(e)}</p>
+      <p class="note">北曲平、上、去三声通押，入声派入三声；曲谱中「⊙」表示可平可仄，衬字不计入定格字数。</p>
+    </section>
+
+    <section class="block">
+      <h3><span class="sec-num">二</span><span class="sec-dot">·</span>曲谱</h3>
+      <div class="pu-box">
+        <div class="pu-head">
+          <span><strong>【定格】</strong> 句式 ${jl.join('、')} ｜ 押韵 ${rhymeShort(e)}</span>
+          <label class="toggle"><input type="checkbox" id="showExample"> 对照例曲</label>
+        </div>
+        <div class="legend">
+          <b>○</b> 平　<b>●</b> 仄　<b>⊙</b> 可平可仄　<b>△/▲</b> 韵　
+          <span class="ann">去/上</span> 声调　<span class="ann">可</span> 可通融
+        </div>
+        ${puRows}
+      </div>
+    </section>
+
+    <section class="block">
+      <h3><span class="sec-num">三</span><span class="sec-dot">·</span>例曲（《元人小令格律》选）</h3>
+      <div class="example-card">
+        <div class="example-author">${esc(e.author)}${work}</div>
+        <div class="example-text">${exampleText}</div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h3><span class="sec-num">四</span><span class="sec-dot">·</span>曲牌说明与来源</h3>
+      ${desc}
+      <p class="source">曲谱与例曲整理自唐圭璋《元人小令格律》（上海古籍出版社 1981 年版）所录元人小令，仅供学习参考。元曲多用衬字，例曲字数与定格字数可能略有出入。</p>
+    </section>
+  `;
+
+  const cb = document.getElementById('showExample');
+  if (cb){
+    cb.addEventListener('change', () => {
+      const box = cb.closest('.pu-box');
+      if (box) box.classList.toggle('show-example', cb.checked);
+    });
+  }
+}
+
+function select(name){
+  const e = QUPAI_DATA.find(x => x.name === name);
+  if (!e) return;
+  state.active = name;
+  $$('.qupai-item').forEach(el => el.classList.toggle('active', el.dataset.name === name));
+  history.replaceState(null, '', '#' + encodeURIComponent(name));
+  renderDetail(e);
+}
+
+function emptyDetail(){
+  $('#detail').innerHTML = '<div class="empty"><strong>未找到曲牌</strong>请尝试其他曲牌名、别名，或切换宫调。</div>';
+}
+
+function scrollSidebarToActive(){
+  const sb = $('#sidebar');
+  if (!sb) return;
+  const el = sb.querySelector('.qupai-item.active');
+  if (!el) return;
+  const sr = sb.getBoundingClientRect();
+  const er = el.getBoundingClientRect();
+  if (er.top < sr.top + 8 || er.bottom > sr.bottom - 8){
+    sb.scrollTop += (er.top - sr.top) - Math.max(8, (sr.height - er.height) / 2);
+  }
+}
+
+function doSearch(){
+  state.q = $('#searchInput').value;
+  renderSidebar();
+  const f = getFiltered();
+  if (f.length) select(f[0].name);
+  else emptyDetail();
+}
+
+function init(){
+  buildGroupSelect();
+
+  const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const initial = QUPAI_DATA.find(e => e.name === hash)
+    || QUPAI_DATA.find(e => (e.alias || []).includes(hash))
+    || QUPAI_DATA.find(e => e.name === '天净沙')
+    || QUPAI_DATA[0];
+  state.active = initial.name;
+
+  renderSidebar();
+  renderDetail(initial);
+  requestAnimationFrame(scrollSidebarToActive);
+
+  $('#searchBtn').addEventListener('click', doSearch);
+  $('#searchInput').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter'){ ev.preventDefault(); doSearch(); }
+  });
+
+  let timer;
+  $('#searchInput').addEventListener('input', ev => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      state.q = ev.target.value;
+      renderSidebar();
+    }, 120);
+  });
+
+  $('#groupSelect').addEventListener('change', ev => {
+    state.group = ev.target.value;
+    renderSidebar();
+    const f = getFiltered();
+    if (f.length && !f.some(x => x.name === state.active)) select(f[0].name);
+    else if (!f.length) emptyDetail();
+  });
+
+  $('#sidebar').addEventListener('click', ev => {
+    const head = ev.target.closest('.group-head');
+    if (head){
+      const group = head.closest('.group');
+      const g = group.dataset.group;
+      group.classList.toggle('collapsed');
+      const isCollapsed = group.classList.contains('collapsed');
+      head.setAttribute('aria-expanded', String(!isCollapsed));
+      if (isCollapsed) collapsed.add(g);
+      else collapsed.delete(g);
+      return;
+    }
+    const item = ev.target.closest('.qupai-item');
+    if (item) select(item.dataset.name);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
