@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════
    app.js — 诗镜 · Poetry Lens 引擎与交互
-   规则引擎：体裁判定 → 格律提示 → 艺术品评 → 改进建议
+   规则引擎：体裁判定 → 格律提示 → 改进建议
    ══════════════════════════════════════════════════════════ */
 'use strict';
 
@@ -1053,47 +1053,6 @@ function renderProsody(prosody, lines, system, genreOut) {
   `;
 }
 
-function renderArt(art) {
-  const g = art.grade, score = art.total;
-  const aiNote = art.aiEnhanced ? '<div class="ai-badge">AI 鉴赏 · 评分由本地规则引擎给出</div>' : '';
-  const sealClass = score >= 90 ? 'g-90' : score >= 75 ? 'g-75' : score >= 60 ? 'g-60' : score >= 40 ? 'g-40' : 'g-0';
-  const d = art.dims;
-  return `
-    ${aiNote}
-    <div class="art-dims">
-      <div class="art-dim"><h4>主题立意</h4><p>${esc(art.paragraphs.theme)}</p></div>
-      <div class="art-dim"><h4>修辞</h4><p>${esc(art.paragraphs.rhetoric)}</p></div>
-      <div class="art-dim"><h4>意象</h4><p>${esc(art.paragraphs.imagery)}</p></div>
-      <div class="art-dim"><h4>手法</h4><p>${esc(art.paragraphs.craft)}</p></div>
-      <div class="art-dim"><h4>风格匹配</h4><p>${esc(art.paragraphs.style)}</p></div>
-    </div>
-    <div class="art-tags">
-      <div class="art-tab">
-        <h4><span class="tag-type">风格特色</span></h4>
-        <div>${art.styleHtml || ''}</div>
-      </div>
-      <div class="art-tab">
-        <h4><span class="tag-type">主旨感情</span></h4>
-        <div>${art.emotionHtml || ''}</div>
-      </div>
-    </div>
-    <div class="score-stage">
-      <div class="seal-stamp ${sealClass}" title="综合评级印章">
-        <div class="grade">${g}</div>
-        <div class="score">${score} / 100</div>
-      </div>
-      <div class="score-bars">
-        <div class="score-row"><span class="name">主题立意</span><span class="bar"><span class="fill" style="width:${d.theme / 20 * 100}%"></span></span><span class="val">${d.theme} / 20</span></div>
-        <div class="score-row"><span class="name">修辞手法</span><span class="bar"><span class="fill" style="width:${d.rhetoric / 20 * 100}%"></span></span><span class="val">${d.rhetoric} / 20</span></div>
-        <div class="score-row"><span class="name">意象营造</span><span class="bar"><span class="fill" style="width:${d.imagery / 20 * 100}%"></span></span><span class="val">${d.imagery} / 20</span></div>
-        <div class="score-row"><span class="name">技法章法</span><span class="bar"><span class="fill" style="width:${d.craft / 20 * 100}%"></span></span><span class="val">${d.craft} / 20</span></div>
-        <div class="score-row"><span class="name">风格匹配</span><span class="bar"><span class="fill" style="width:${d.style / 20 * 100}%"></span></span><span class="val">${d.style} / 20</span></div>
-      </div>
-    </div>
-    <div class="highlight-line">${esc(art.highlight)}</div>
-  `;
-}
-
 function renderRevision(rev) {
   const imp = rev.improve.map(it => `
     <div class="improve-item">
@@ -1141,11 +1100,10 @@ function buildAppreciationPrompt(r) {
     `正文：\n${r.body}`,
     `体裁判定：${r.genre.primary}（置信度 ${r.genre.confidence}）`,
     r.prosody ? `格律：${r.prosody.patternName}；合律率 ${r.prosody.conformRate != null ? Math.round(r.prosody.conformRate * 100) + '%' : '—'}；韵部 ${(r.prosody.rhymeGroups || []).join('、') || '—'}` : '格律：自由体',
-    `本地评分：${r.art.grade}（${r.art.total}/100）`,
     `已识别意象：${(r.art.feature.imageryHits || []).map(i => i.name).join('、') || '—'}；情感标签：${(r.art.feature.emoTags || []).join('、') || '—'}`,
     poet ? `诗人档案：${poet.name}（${poet.region}·${poet.kind}）— ${poet.intro}` : ''
   ].filter(Boolean).join('\n');
-  return `你是一位资深古典文学编辑与诗词鉴赏专家。请基于下面这首诗与初步分析，给出高质量鉴赏与改进建议。\n\n${ctx}\n\n严格输出 JSON，不要任何额外文字、不要 markdown 代码块，结构如下：\n{\n  "commentary": {\n    "theme": "主题立意评述，120-250字，须结合原句举例",\n    "rhetoric": "修辞手法评述，120-250字",\n    "imagery": "意象营造评述，120-250字",\n    "craft": "技法章法评述，120-250字",\n    "style": "风格特色（结合诗人/流派），80-150字",\n    "emotion": "主旨感情，80-150字",\n    "highlight": "一句话点明最打动人的地方"\n  },\n  "improve": [\n    {"type":"炼字/意象/格律/章法","priority":"高/中/低","original":"原句","suggestion":"建议，具体到字词句","reason":"理由","alternative":"另一种思路，含至少一个替代方案"}\n  ],\n  "learn": [\n    {"quote":"出彩原句","principle":"可迁移的写作原理","practice":"仿写练习模板"}\n  ]\n}\n要求：improve 3-5 条、learn 2-4 条；评述结合原句；改进具体到字词，禁止空话。`;
+  return `你是一位资深古典文学编辑与诗词写作导师。请基于下面这首诗与初步分析，给出具体、可操作的改进与借鉴建议。\n\n${ctx}\n\n严格输出 JSON，不要任何额外文字、不要 markdown 代码块，结构如下：\n{\n  "improve": [\n    {"type":"炼字/意象/格律/章法","priority":"高/中/低","original":"原句","suggestion":"建议，具体到字词句","reason":"理由","alternative":"另一种思路，含至少一个替代方案"}\n  ],\n  "learn": [\n    {"quote":"出彩原句","principle":"可迁移的写作原理","practice":"仿写练习模板"}\n  ]\n}\n要求：improve 3-5 条、learn 2-4 条；改进具体到字词，禁止空话。`;
 }
 function parseAppreciation(raw) {
   if (!raw) return null;
@@ -1154,7 +1112,7 @@ function parseAppreciation(raw) {
   if (s < 0 || e <= s) return null;
   try {
     const obj = JSON.parse(t.slice(s, e + 1));
-    return (obj && obj.commentary) ? obj : null;
+    return (obj && (Array.isArray(obj.improve) || Array.isArray(obj.learn))) ? obj : null;
   } catch (err) { return null; }
 }
 async function enhanceAppreciation(report) {
@@ -1164,17 +1122,7 @@ async function enhanceAppreciation(report) {
   return parseAppreciation(raw);
 }
 function applyAppreciation(ai, report) {
-  const c = ai.commentary || {};
-  const art = report.art, rev = report.rev;
-  art.aiEnhanced = true;
-  if (c.theme) art.paragraphs.theme = c.theme;
-  if (c.rhetoric) art.paragraphs.rhetoric = c.rhetoric;
-  if (c.imagery) art.paragraphs.imagery = c.imagery;
-  if (c.craft) art.paragraphs.craft = c.craft;
-  if (c.style) art.paragraphs.style = c.style;
-  if (c.highlight) art.highlight = c.highlight;
-  art.styleHtml = `<p>${esc(c.style || '')}</p>`;
-  art.emotionHtml = `<p>${esc(c.emotion || '')}</p>`;
+  const rev = report.rev;
   if (Array.isArray(ai.improve) && ai.improve.length) {
     rev.improve = ai.improve.slice(0, 5).map(it => ({
       type: it.type || '改进', priority: it.priority || '中',
@@ -1225,39 +1173,33 @@ function judge() {
   $('#report-poem').textContent = `《${title}》${author ? ' · ' + author : ''}`;
   $('#genre-out').innerHTML = renderGenre(genre);
   $('#prosody-out').innerHTML = renderProsody(prosody, lines, system, genre);
-  $('#art-out').innerHTML = renderArt(art);
   $('#revise-out').innerHTML = renderRevision(rev);
   $('#report').hidden = false;
 
   // 朱批展开：卡片自上而下依次淡入
-  ['card-a', 'card-b', 'card-c', 'card-d'].forEach((id, i) => {
+  ['card-a', 'card-b', 'card-d'].forEach((id, i) => {
     const el = document.getElementById(id);
     el.classList.remove('revealed');
     setTimeout(() => el.classList.add('revealed'), 80 + i * 260);
   });
   $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  // AI 增强：体裁/格律/评分已由本地引擎给出，评述与改进建议调用鉴赏接口
+  // AI 增强：体裁/格律已由本地引擎给出，仅调用接口增强「改进与借鉴」
   if (aiMode) {
-    const artHtml = $('#art-out').innerHTML;
     const revHtml = $('#revise-out').innerHTML;
-    $('#art-out').innerHTML = '<div class="note-box ai-loading">🤖 AI 增强鉴赏生成中……（体裁 / 格律 / 评分已由本地规则引擎给出）</div>' + artHtml;
     $('#revise-out').innerHTML = '<div class="note-box ai-loading">🤖 AI 改进与借鉴生成中……</div>' + revHtml;
     enhanceAppreciation(lastReport).then(ai => {
       if (ai) {
         applyAppreciation(ai, lastReport);
-        $('#art-out').innerHTML = renderArt(lastReport.art);
         $('#revise-out').innerHTML = renderRevision(lastReport.rev);
-        toast('AI 增强鉴赏完成（' + esc((getAICfg() || {}).model || '') + '）。');
+        toast('AI 改进与借鉴生成完成（' + esc((getAICfg() || {}).model || '') + '）。');
       } else {
-        $('#art-out').innerHTML = artHtml;
         $('#revise-out').innerHTML = revHtml;
-        toast('AI 未返回可解析结果，已保留本地评述。');
+        toast('AI 未返回可解析结果，已保留本地改进建议。');
       }
     }).catch(err => {
-      $('#art-out').innerHTML = artHtml;
       $('#revise-out').innerHTML = revHtml;
-      toast('AI 鉴赏请求失败：' + esc(err && err.message || err) + '（可能为 CORS / 密钥），已回落本地评述。');
+      toast('AI 请求失败：' + esc(err && err.message || err) + '（可能为 CORS / 密钥），已回落本地改进建议。');
     });
   }
 }
@@ -1265,16 +1207,18 @@ function judge() {
 /* ───────────────────────── 9. 打印 / 导出为笺 ───────────────────────── */
 function printLetter() {
   if (!lastReport) return;
-  const { title, author, genre, art, rev, prosody, lines } = lastReport;
+  const { title, author, body } = lastReport;
   const sheet = $('#letter-sheet');
+  const poem = String(body || '').split('\n').filter(s => s.trim()).map(l => `<p>${esc(l)}</p>`).join('');
   sheet.innerHTML = `
     <div class="letter-inner">
-      <div class="letter-title">诗镜品鉴笺 · ${esc(title)}</div>
-      <div class="l-section"><h4>壹 · 体裁</h4><div>${esc(genre.primary)}（置信度 ${genre.confidence}）</div></div>
-      <div class="l-section"><h4>贰 · 格律</h4><div>${prosody ? esc(prosody.patternName) + ' · 合律率 ' + Math.round(prosody.conformRate * 100) + '%' : '自由体，无固定格律'}</div></div>
-      <div class="l-section"><h4>叁 · 评级</h4><div>${art.grade}（${art.total} / 100）· ${esc(art.highlight)}</div></div>
-      <div class="l-section"><h4>肆 · 改进</h4><div>${rev.improve.map(i => '· ' + esc(i.type) + '：' + esc(i.suggestion)).join('<br>')}</div></div>
-      <div class="letter-close">诗镜 · Poetry Lens　谨识</div>
+      <div class="letter-title">${esc(title)}</div>
+      ${author ? `<div class="letter-author">${esc(author)}</div>` : ''}
+      <div class="letter-poem">${poem}</div>
+      <div class="letter-brand">
+        <img src="images/logo-sm.png" alt="无墨秋轩">
+        <span>诗 镜 · Poetry Lens</span>
+      </div>
     </div>
     <div class="letter-actions">
       <button class="btn primary" onclick="window.print()">打印 / 存为 PDF</button>
@@ -1294,9 +1238,9 @@ function downloadBlob(blob, filename) {
   setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} a.remove(); }, 1500);
 }
 
-function drawJian(ctx, W, PAD, R) {
+function drawJian(ctx, W, PAD, R, logo) {
   const SERIF = '"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif';
-  const INK = '#211C18', INK2 = '#6B6157', CINNABAR = '#A8352A', STONE = '#4C6572';
+  const INK = '#211C18', INK2 = '#6B6157', CINNABAR = '#A8352A';
   const RULE2 = '#D4C7AE';
   const contentW = W - PAD * 2, center = PAD + contentW / 2;
   let y = PAD + 6;
@@ -1314,30 +1258,7 @@ function drawJian(ctx, W, PAD, R) {
     }
     return out;
   }
-  function rr(x, yy, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, yy);
-    ctx.arcTo(x + w, yy, x + w, yy + h, r);
-    ctx.arcTo(x + w, yy + h, x, yy + h, r);
-    ctx.arcTo(x, yy + h, x, yy, r);
-    ctx.arcTo(x, yy, x + w, yy, r);
-    ctx.closePath();
-  }
-  function drawSection(label, val, yy) {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-    ctx.fillText(label, PAD, yy + 25); yy += 40;
-    wrap(val, 27, contentW).forEach(w => {
-      ctx.fillStyle = INK; ctx.font = `27px ${SERIF}`;
-      ctx.fillText(w, PAD + 24, yy + 27); yy += 46;
-    });
-    return yy + 18;
-  }
-
-  // 眉标
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = CINNABAR; ctx.font = `26px ${SERIF}`;
-  ctx.fillText('诗 镜 · 品 鉴 笺', center, y + 22); y += 52;
   // 题目 / 作者
   ctx.fillStyle = INK; ctx.font = `bold 50px ${SERIF}`;
   ctx.fillText(`《${R.title}》`, center, y + 50); y += 74;
@@ -1353,101 +1274,72 @@ function drawJian(ctx, W, PAD, R) {
       ctx.fillText(w, center, y + 35); y += 68;
     });
   });
-  // 分隔线
-  y += 10;
+  // 底部品牌：诗镜标签 + 无墨秋轩 logo
+  y += 26;
   ctx.strokeStyle = RULE2; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
-  y += 40;
-  // 壹 体裁 / 贰 格律
-  const g = R.genre;
-  y = drawSection('壹 · 体裁', `${g.primary}（置信度 ${g.confidence}）`, y);
-  const pros = R.prosody && R.prosody.patternName
-    ? `${R.prosody.patternName} · 合律率 ${Math.round((R.prosody.conformRate || 0) * 100)}%`
-    : '自由体，无固定平仄谱';
-  y = drawSection('贰 · 格律', pros, y);
-  // 叁 评级
-  ctx.textAlign = 'left';
-  ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-  ctx.fillText('叁 · 评级', PAD, y + 25); y += 46;
-  const art = R.art;
-  const seal = 128, sx = PAD + 8, sy = y;
-  rr(sx, sy, seal, seal, 12); ctx.fillStyle = CINNABAR; ctx.fill();
-  ctx.fillStyle = '#F6F1E7'; ctx.textAlign = 'center';
-  ctx.font = `bold 52px ${SERIF}`; ctx.fillText(art.grade, sx + seal / 2, sy + 64);
-  ctx.font = `22px ${SERIF}`; ctx.fillText(`${art.total}/100`, sx + seal / 2, sy + 100);
-  const dims = [['主题立意', art.dims.theme], ['修辞手法', art.dims.rhetoric], ['意象营造', art.dims.imagery], ['技法章法', art.dims.craft], ['风格匹配', art.dims.style]];
-  const bx = sx + seal + 36, barW = W - PAD - bx - 110;
-  let by = y + 14;
-  dims.forEach(d => {
-    ctx.textAlign = 'left'; ctx.fillStyle = INK2; ctx.font = `22px ${SERIF}`;
-    ctx.fillText(d[0], bx, by + 22);
-    const trackX = bx + 150, trackY = by + 6, trackH = 16;
-    rr(trackX, trackY, barW, trackH, 8); ctx.fillStyle = '#E7DECB'; ctx.fill();
-    rr(trackX, trackY, Math.max(6, barW * d[1] / 20), trackH, 8); ctx.fillStyle = STONE; ctx.fill();
-    ctx.fillStyle = INK2; ctx.font = `20px ${SERIF}`; ctx.fillText(`${d[1]}/20`, trackX + barW + 14, by + 22);
-    by += 38;
-  });
-  y = Math.max(y + seal + 16, by + 6);
-  if (art.highlight) {
-    wrap('「' + art.highlight + '」', 25, contentW).forEach(w => {
-      ctx.fillStyle = STONE; ctx.font = `italic 25px ${SERIF}`;
-      ctx.fillText(w, PAD, y + 25); y += 42;
-    });
+  y += 34;
+  const label = '诗 镜 · Poetry Lens';
+  const logoSize = 58, gap = 16;
+  ctx.font = `22px ${SERIF}`;
+  const labelW = ctx.measureText(label).width;
+  const startX = center - (logoSize + gap + labelW) / 2;
+  if (logo) {
+    try { ctx.drawImage(logo, startX, y, logoSize, logoSize); } catch (e) {}
   }
-  y += 14;
-  // 肆 改进
-  ctx.textAlign = 'left';
-  ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-  ctx.fillText('肆 · 改进', PAD, y + 25); y += 44;
-  (R.rev.improve || []).slice(0, 3).forEach(it => {
-    wrap(`· ${it.type}：${it.suggestion}`, 25, contentW).forEach(w => {
-      ctx.fillStyle = INK; ctx.font = `25px ${SERIF}`;
-      ctx.fillText(w, PAD + 12, y + 25); y += 40;
-    });
-    y += 6;
-  });
-  // 落款
-  y += 12;
-  ctx.strokeStyle = RULE2; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
-  y += 44;
-  ctx.textAlign = 'center'; ctx.fillStyle = INK2; ctx.font = `24px ${SERIF}`;
-  ctx.fillText('诗镜 · Poetry Lens　谨识', center, y + 24);
-  return y + 40;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = CINNABAR; ctx.font = `22px ${SERIF}`;
+  ctx.fillText(label, startX + logoSize + gap, y + logoSize / 2);
+  ctx.textBaseline = 'alphabetic';
+  y += logoSize;
+  return y + 34;
 }
 
 function exportReportImage() {
   if (!lastReport) { toast('请先点击「开始品鉴」生成报告'); return; }
   const R = lastReport;
-  const W = 1080, PAD = 84;
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = 2000;
-  let ctx = canvas.getContext('2d');
-  const bottom = drawJian(ctx, W, PAD, R); // 测量总高
-  const H = Math.ceil(bottom + PAD);
-  canvas.width = W; canvas.height = H;
-  ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#F6F1E7'; ctx.fillRect(0, 0, W, H); // 纸底
-  drawJian(ctx, W, PAD, R); // 内容
-  // 双线边框 + 朱砂角标
-  ctx.strokeStyle = '#D4C7AE'; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, H - 56);
-  ctx.strokeStyle = '#E2D9C8'; ctx.lineWidth = 1; ctx.strokeRect(40, 40, W - 80, H - 80);
-  ctx.fillStyle = '#A8352A'; ctx.fillRect(28, 28, 8, 66); ctx.fillRect(28, 28, 66, 8);
+  loadJianLogo(logo => {
+    const W = 1080, PAD = 84;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = 2000;
+    let ctx = canvas.getContext('2d');
+    const bottom = drawJian(ctx, W, PAD, R, logo); // 测量总高
+    const H = Math.ceil(bottom + PAD);
+    canvas.width = W; canvas.height = H;
+    ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#F6F1E7'; ctx.fillRect(0, 0, W, H); // 纸底
+    drawJian(ctx, W, PAD, R, logo); // 内容
+    // 双线边框 + 朱砂角标
+    ctx.strokeStyle = '#D4C7AE'; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.strokeStyle = '#E2D9C8'; ctx.lineWidth = 1; ctx.strokeRect(40, 40, W - 80, H - 80);
+    ctx.fillStyle = '#A8352A'; ctx.fillRect(28, 28, 8, 66); ctx.fillRect(28, 28, 66, 8);
 
-  canvas.toBlob(blob => {
-    const fname = `诗镜_品鉴笺_${R.title}.png`;
-    let file = null;
-    try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
-    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: '诗镜 · 品鉴笺', text: `《${R.title}》品鉴笺` })
-        .then(() => toast('已导出 / 分享图片'))
-        .catch(() => { downloadBlob(blob, fname); toast('已导出图片'); });
-    } else {
-      downloadBlob(blob, fname);
-      toast('已导出图片（可保存到相册）');
-    }
-  }, 'image/png');
+    canvas.toBlob(blob => {
+      const fname = `诗镜_诗笺_${R.title}.png`;
+      let file = null;
+      try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '诗镜 · 诗笺', text: `《${R.title}》诗笺` })
+          .then(() => toast('已导出 / 分享图片'))
+          .catch(() => { downloadBlob(blob, fname); toast('已导出图片'); });
+      } else {
+        downloadBlob(blob, fname);
+        toast('已导出图片（可保存到相册）');
+      }
+    }, 'image/png');
+  });
 }
+
+let JIAN_LOGO = null;
+function loadJianLogo(cb) {
+  if (JIAN_LOGO && JIAN_LOGO.complete && JIAN_LOGO.naturalWidth) { cb(JIAN_LOGO); return; }
+  const img = new Image();
+  img.onload = () => { JIAN_LOGO = img; cb(img); };
+  img.onerror = () => cb(null);
+  img.src = 'images/logo.png';
+}
+
+/* ───────────────────────── 10. 体裁学堂 ───────────────────────── */
 
 /* ───────────────────────── 10. 体裁学堂 ───────────────────────── */
 function renderSchoolTree() {
@@ -2289,9 +2181,217 @@ function initWechatModal() {
 }
 
 /* ───────────────────────── 12. 初始化 ───────────────────────── */
+/* ───────────────────────── 12. 背景音乐 / 点歌台 ───────────────────────── */
+const BGM = { audio: null, list: [], cur: -1, playing: false, loaded: false };
+
+/* —— 自动读取 Music/ 音乐库：按「歌名+歌手名」解析文件名 —— */
+function parseSongName(name) {
+  let title = name, artist = '';
+  const i = name.indexOf('+');
+  if (i > 0) { title = name.slice(0, i).trim(); artist = name.slice(i + 1).trim(); }
+  else {
+    const m = name.split(/[-–—_]/);
+    if (m.length >= 2) { title = m[0].trim(); artist = m.slice(1).join(' ').trim(); }
+  }
+  return { title: title || name, artist };
+}
+
+function fileToSong(path) {
+  const clean = decodeURIComponent(String(path).split('?')[0]);
+  const fname = clean.split('/').pop();
+  const base = fname.replace(/\.[^.]+$/, '');
+  const t = parseSongName(base);
+  return { title: t.title, artist: t.artist, src: 'Music/' + fname, tag: '' };
+}
+
+function dedupeMusic(list) {
+  const seen = {};
+  return list.filter(s => s.src && !seen[s.src] && (seen[s.src] = 1));
+}
+
+async function loadMusicLibrary() {
+  // 1) 直接读取 Music/ 目录列表（支持目录列表的服务器：新增歌曲自动识别）
+  try {
+    const res = await fetch('Music/');
+    if (res.ok) {
+      const html = await res.text();
+      const files = [...html.matchAll(/href=["']([^"']+?\.(?:mp3|m4a|ogg|wav))["']/gi)].map(m => m[1]);
+      const songs = dedupeMusic(files.map(fileToSong).filter(s => s.title));
+      if (songs.length) return songs;
+    }
+  } catch (e) { /* 目录列表不可用则维续 */ }
+  // 2) 读取 Music/index.json 清单（任何静态主机可用）
+  try {
+    const res = await fetch('Music/index.json');
+    if (res.ok) {
+      const arr = await res.json();
+      if (Array.isArray(arr) && arr.length) {
+        const songs = dedupeMusic(arr.map(x => typeof x === 'string' ? fileToSong(x)
+          : { title: x.title || '', artist: x.artist || '', src: x.src || ('Music/' + (x.file || '')), tag: x.tag || '' }).filter(s => s.src));
+        if (songs.length) return songs;
+      }
+    }
+  } catch (e) { /* 无清单则维续 */ }
+  // 3) 回退 data-music.js（file:// 直接打开可用）
+  return (typeof MUSIC !== 'undefined' && Array.isArray(MUSIC))
+    ? MUSIC.map(s => ({ title: s.title || '', artist: s.artist || '', src: s.src || '', tag: s.tag || '' })).filter(s => s.src)
+    : [];
+}
+
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function playIndex(i) {
+  const list = BGM.list;
+  if (!list.length) { toast('歌单为空：请在 Music/ 文件夹放入歌曲，并在 data-music.js 登记'); return; }
+  BGM.cur = ((i % list.length) + list.length) % list.length;
+  const s = list[BGM.cur];
+  BGM.audio.src = s.src;
+  BGM.playing = true;              // 乐观置位，点击即刻反馈
+  syncBgmUI();
+  updateProgress();
+  BGM.audio.play().catch(() => { BGM.playing = false; syncBgmUI(); });
+}
+
+function playRandom() {
+  const n = BGM.list.length; if (!n) return;
+  let i = Math.floor(Math.random() * n), guard = 0;
+  while (n > 1 && i === BGM.cur && guard++ < 30) i = Math.floor(Math.random() * n);
+  playIndex(i);
+}
+
+function playNext() { if (BGM.list.length) playIndex(BGM.cur + 1); }
+function playPrev() { if (BGM.list.length) playIndex(BGM.cur - 1); }
+
+function toggleBgm() {
+  const a = BGM.audio;
+  if (!BGM.list.length) { toast('歌单为空：请在 Music/ 文件夹放入歌曲，并在 data-music.js 登记'); return; }
+  if (!a.paused) a.pause();
+  else if (BGM.cur >= 0 && a.src) {
+    BGM.playing = true; syncBgmUI();
+    a.play().catch(() => { BGM.playing = false; syncBgmUI(); });
+  }
+  else playRandom();
+}
+
+function updateProgress() {
+  const a = BGM.audio;
+  const bar = $('#jb-bar'), time = $('#jb-time');
+  const pct = a.duration ? (a.currentTime / a.duration * 100) : 0;
+  if (bar) bar.style.width = pct + '%';
+  if (time) time.textContent = fmtTime(a.currentTime) + ' / ' + fmtTime(a.duration || 0);
+}
+
+function syncBgmUI() {
+  const s = BGM.list[BGM.cur];
+  const btn = $('#btn-bgm');
+  if (btn) {
+    btn.classList.toggle('playing', BGM.playing);
+    btn.title = s ? (BGM.playing ? `正在播放：${s.title} · ${s.artist}（点击暂停）` : `已暂停：${s.title}（点击播放）`) : '播放背景音乐（随机）';
+  }
+  const now = $('#bgm-now');
+  if (now) {
+    if (s && BGM.playing) { now.hidden = false; now.textContent = `♪ ${s.title} · ${s.artist}`; }
+    else now.hidden = true;
+  }
+  const cover = $('#jb-cover');
+  if (cover) cover.classList.toggle('playing', BGM.playing);
+  const jt = $('#jb-title'), ja = $('#jb-artist'), jtog = $('#jb-toggle');
+  if (jt) jt.textContent = s ? s.title : '未在播放';
+  if (ja) ja.textContent = s ? s.artist : '点一首歌，或让诗镜随机为你选曲';
+  if (jtog) jtog.textContent = BGM.playing ? '⏸ 暂停' : '▶ 播放';
+  document.querySelectorAll('#jb-list .jb-item').forEach(el => {
+    const on = +el.getAttribute('data-idx') === BGM.cur;
+    el.classList.toggle('cur', on);
+    const pb = el.querySelector('.jb-item-play');
+    if (pb) pb.textContent = (on && BGM.playing) ? '⏸' : '▶';
+  });
+}
+
+function renderJukebox(filter) {
+  const box = $('#jb-list'); if (!box) return;
+  const q = (filter || '').trim().toLowerCase();
+  const items = BGM.list.map((s, i) => ({ s, i })).filter(({ s }) =>
+    !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q) || (s.tag || '').toLowerCase().includes(q));
+  const count = $('#jb-count');
+  if (count) count.textContent = q ? `匹配 ${items.length} / ${BGM.list.length} 首` : `共 ${BGM.list.length} 首`;
+  if (!BGM.list.length) {
+    box.innerHTML = BGM.loaded
+      ? '<div class="jb-empty">音乐库为空。请将歌曲命名为「歌名+歌手名.mp3」放入 <b>Music/</b> 文件夹，再运行 <code>node tools/scan-music.js</code> 更新清单。</div>'
+      : '<div class="jb-empty">正在读取 Music/ 音乐库…</div>';
+    return;
+  }
+  if (!items.length) {
+    box.innerHTML = `<div class="jb-empty">没有匹配「${esc(filter)}」的歌曲。试试其它歌名 / 歌手名，或清空搜索。</div>`;
+    return;
+  }
+  box.innerHTML = items.map(({ s, i }) => `
+    <div class="jb-item" data-idx="${i}" data-play="${i}">
+      <button class="jb-item-play" title="播放 / 暂停">▶</button>
+      <div class="jb-item-meta">
+        <div class="jb-item-title">${esc(s.title)}</div>
+        <div class="jb-item-artist">${esc(s.artist || '未知')}${s.tag ? ' · ' + esc(s.tag) : ''}</div>
+      </div>
+      <div class="jb-item-no">${String(i + 1).padStart(2, '0')}</div>
+    </div>`).join('');
+  box.querySelectorAll('.jb-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const i = +el.getAttribute('data-play');
+      if (i === BGM.cur && !BGM.audio.paused) BGM.audio.pause();
+      else if (i === BGM.cur) {
+        BGM.playing = true; syncBgmUI();
+        BGM.audio.play().catch(() => { BGM.playing = false; syncBgmUI(); });
+      }
+      else playIndex(i);
+    });
+  });
+  syncBgmUI();
+}
+
+function initMusic() {
+  BGM.audio = new Audio();
+  BGM.audio.preload = 'metadata';
+  const vol = parseFloat(localStorage.getItem('shijing_bgm_vol'));
+  BGM.audio.volume = isNaN(vol) ? 0.6 : vol;
+  const a = BGM.audio;
+  a.addEventListener('ended', () => playNext());                 // 曲终自动下一首
+  a.addEventListener('error', () => { if (BGM.playing) playNext(); }); // 文件缺失自动跳过
+  a.addEventListener('timeupdate', updateProgress);
+  a.addEventListener('loadedmetadata', updateProgress);
+  a.addEventListener('play', () => { BGM.playing = true; syncBgmUI(); });
+  a.addEventListener('pause', () => { BGM.playing = false; syncBgmUI(); });
+
+  const btn = $('#btn-bgm'); if (btn) btn.onclick = toggleBgm;
+  renderJukebox('');   // 先渲染加载态
+  loadMusicLibrary().then(list => {
+    BGM.list = list;
+    BGM.loaded = true;
+    const search = $('#jb-search');
+    renderJukebox(search ? search.value : '');
+    syncBgmUI();
+  }).catch(() => { BGM.loaded = true; renderJukebox(''); });
+  const search = $('#jb-search');
+  if (search) search.addEventListener('input', () => renderJukebox(search.value));
+  const bind = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('click', fn); };
+  bind('#jb-toggle', toggleBgm);
+  bind('#jb-next', playNext);
+  bind('#jb-prev', playPrev);
+  bind('#jb-random', playRandom);
+  const track = $('#jb-track');
+  if (track) track.addEventListener('click', e => {
+    if (!BGM.audio.duration) return;
+    const r = track.getBoundingClientRect();
+    BGM.audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * BGM.audio.duration;
+  });
+  syncBgmUI();
+}
+
 function init() {
   // 导航
   $$('.nav-link, .brand').forEach(a => a.addEventListener('click', e => {
+    if (!a.dataset.page) return; // 独立页面（如「支持作者」）走普通跳转
     e.preventDefault();
     const page = a.dataset.page;
     $$('.nav-link').forEach(x => x.classList.toggle('active', x.dataset.page === page));
@@ -2299,12 +2399,19 @@ function init() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
 
+  // 从「支持作者」等独立页面带 #page 返回时，直接打开对应分页
+  const hashPage = location.hash.slice(1);
+  if (hashPage && document.getElementById('page-' + hashPage)) {
+    $$('.nav-link').forEach(x => x.classList.toggle('active', x.dataset.page === hashPage));
+    $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + hashPage));
+  }
+
   // 模式开关：本地规则 / AI 增强（鉴赏接口 = 「AI 创作」页保存的同一 API）
   $('#mode-local').onclick = () => {
     aiMode = false;
     $('#mode-local').classList.add('active');
     $('#mode-ai').classList.remove('active');
-    toast('已切换到<b>本地规则引擎</b>：体裁判定、格律检查、韵脚分析与评分均在浏览器内完成。');
+    toast('已切换到<b>本地规则引擎</b>：体裁判定、格律检查与韵脚分析均在浏览器内完成。');
   };
   $('#mode-ai').onclick = () => {
     const cfg = getAICfg();
@@ -2321,7 +2428,7 @@ function init() {
     aiMode = true;
     $('#mode-ai').classList.add('active');
     $('#mode-local').classList.remove('active');
-    toast('AI 增强已开启：品鉴时「艺术水平」与「改进借鉴」将由 <b>' + esc(cfg.model) + '</b> 生成，体裁 / 格律 / 评分仍由本地规则引擎给出。');
+    toast('AI 增强已开启：品鉴时「改进与借鉴」将由 <b>' + esc(cfg.model) + '</b> 生成，体裁 / 格律仍由本地规则引擎给出。');
   };
 
   // 实时统计
@@ -2446,6 +2553,7 @@ function init() {
   renderWriteExamples();
   writeHint();
   initWechatModal();
+  initMusic();
 
   updateStats();
 }
