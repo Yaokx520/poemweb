@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════
    app.js — 诗镜 · Poetry Lens 引擎与交互
-   规则引擎：体裁判定 → 格律提示 → 艺术品评 → 改进建议
+   规则引擎：体裁判定 → 格律提示 → 改进建议
    ══════════════════════════════════════════════════════════ */
 'use strict';
 
@@ -1053,47 +1053,6 @@ function renderProsody(prosody, lines, system, genreOut) {
   `;
 }
 
-function renderArt(art) {
-  const g = art.grade, score = art.total;
-  const aiNote = art.aiEnhanced ? '<div class="ai-badge">AI 鉴赏 · 评分由本地规则引擎给出</div>' : '';
-  const sealClass = score >= 90 ? 'g-90' : score >= 75 ? 'g-75' : score >= 60 ? 'g-60' : score >= 40 ? 'g-40' : 'g-0';
-  const d = art.dims;
-  return `
-    ${aiNote}
-    <div class="art-dims">
-      <div class="art-dim"><h4>主题立意</h4><p>${esc(art.paragraphs.theme)}</p></div>
-      <div class="art-dim"><h4>修辞</h4><p>${esc(art.paragraphs.rhetoric)}</p></div>
-      <div class="art-dim"><h4>意象</h4><p>${esc(art.paragraphs.imagery)}</p></div>
-      <div class="art-dim"><h4>手法</h4><p>${esc(art.paragraphs.craft)}</p></div>
-      <div class="art-dim"><h4>风格匹配</h4><p>${esc(art.paragraphs.style)}</p></div>
-    </div>
-    <div class="art-tags">
-      <div class="art-tab">
-        <h4><span class="tag-type">风格特色</span></h4>
-        <div>${art.styleHtml || ''}</div>
-      </div>
-      <div class="art-tab">
-        <h4><span class="tag-type">主旨感情</span></h4>
-        <div>${art.emotionHtml || ''}</div>
-      </div>
-    </div>
-    <div class="score-stage">
-      <div class="seal-stamp ${sealClass}" title="综合评级印章">
-        <div class="grade">${g}</div>
-        <div class="score">${score} / 100</div>
-      </div>
-      <div class="score-bars">
-        <div class="score-row"><span class="name">主题立意</span><span class="bar"><span class="fill" style="width:${d.theme / 20 * 100}%"></span></span><span class="val">${d.theme} / 20</span></div>
-        <div class="score-row"><span class="name">修辞手法</span><span class="bar"><span class="fill" style="width:${d.rhetoric / 20 * 100}%"></span></span><span class="val">${d.rhetoric} / 20</span></div>
-        <div class="score-row"><span class="name">意象营造</span><span class="bar"><span class="fill" style="width:${d.imagery / 20 * 100}%"></span></span><span class="val">${d.imagery} / 20</span></div>
-        <div class="score-row"><span class="name">技法章法</span><span class="bar"><span class="fill" style="width:${d.craft / 20 * 100}%"></span></span><span class="val">${d.craft} / 20</span></div>
-        <div class="score-row"><span class="name">风格匹配</span><span class="bar"><span class="fill" style="width:${d.style / 20 * 100}%"></span></span><span class="val">${d.style} / 20</span></div>
-      </div>
-    </div>
-    <div class="highlight-line">${esc(art.highlight)}</div>
-  `;
-}
-
 function renderRevision(rev) {
   const imp = rev.improve.map(it => `
     <div class="improve-item">
@@ -1141,11 +1100,10 @@ function buildAppreciationPrompt(r) {
     `正文：\n${r.body}`,
     `体裁判定：${r.genre.primary}（置信度 ${r.genre.confidence}）`,
     r.prosody ? `格律：${r.prosody.patternName}；合律率 ${r.prosody.conformRate != null ? Math.round(r.prosody.conformRate * 100) + '%' : '—'}；韵部 ${(r.prosody.rhymeGroups || []).join('、') || '—'}` : '格律：自由体',
-    `本地评分：${r.art.grade}（${r.art.total}/100）`,
     `已识别意象：${(r.art.feature.imageryHits || []).map(i => i.name).join('、') || '—'}；情感标签：${(r.art.feature.emoTags || []).join('、') || '—'}`,
     poet ? `诗人档案：${poet.name}（${poet.region}·${poet.kind}）— ${poet.intro}` : ''
   ].filter(Boolean).join('\n');
-  return `你是一位资深古典文学编辑与诗词鉴赏专家。请基于下面这首诗与初步分析，给出高质量鉴赏与改进建议。\n\n${ctx}\n\n严格输出 JSON，不要任何额外文字、不要 markdown 代码块，结构如下：\n{\n  "commentary": {\n    "theme": "主题立意评述，120-250字，须结合原句举例",\n    "rhetoric": "修辞手法评述，120-250字",\n    "imagery": "意象营造评述，120-250字",\n    "craft": "技法章法评述，120-250字",\n    "style": "风格特色（结合诗人/流派），80-150字",\n    "emotion": "主旨感情，80-150字",\n    "highlight": "一句话点明最打动人的地方"\n  },\n  "improve": [\n    {"type":"炼字/意象/格律/章法","priority":"高/中/低","original":"原句","suggestion":"建议，具体到字词句","reason":"理由","alternative":"另一种思路，含至少一个替代方案"}\n  ],\n  "learn": [\n    {"quote":"出彩原句","principle":"可迁移的写作原理","practice":"仿写练习模板"}\n  ]\n}\n要求：improve 3-5 条、learn 2-4 条；评述结合原句；改进具体到字词，禁止空话。`;
+  return `你是一位资深古典文学编辑与诗词写作导师。请基于下面这首诗与初步分析，给出具体、可操作的改进与借鉴建议。\n\n${ctx}\n\n严格输出 JSON，不要任何额外文字、不要 markdown 代码块，结构如下：\n{\n  "improve": [\n    {"type":"炼字/意象/格律/章法","priority":"高/中/低","original":"原句","suggestion":"建议，具体到字词句","reason":"理由","alternative":"另一种思路，含至少一个替代方案"}\n  ],\n  "learn": [\n    {"quote":"出彩原句","principle":"可迁移的写作原理","practice":"仿写练习模板"}\n  ]\n}\n要求：improve 3-5 条、learn 2-4 条；改进具体到字词，禁止空话。`;
 }
 function parseAppreciation(raw) {
   if (!raw) return null;
@@ -1154,7 +1112,7 @@ function parseAppreciation(raw) {
   if (s < 0 || e <= s) return null;
   try {
     const obj = JSON.parse(t.slice(s, e + 1));
-    return (obj && obj.commentary) ? obj : null;
+    return (obj && (Array.isArray(obj.improve) || Array.isArray(obj.learn))) ? obj : null;
   } catch (err) { return null; }
 }
 async function enhanceAppreciation(report) {
@@ -1164,17 +1122,7 @@ async function enhanceAppreciation(report) {
   return parseAppreciation(raw);
 }
 function applyAppreciation(ai, report) {
-  const c = ai.commentary || {};
-  const art = report.art, rev = report.rev;
-  art.aiEnhanced = true;
-  if (c.theme) art.paragraphs.theme = c.theme;
-  if (c.rhetoric) art.paragraphs.rhetoric = c.rhetoric;
-  if (c.imagery) art.paragraphs.imagery = c.imagery;
-  if (c.craft) art.paragraphs.craft = c.craft;
-  if (c.style) art.paragraphs.style = c.style;
-  if (c.highlight) art.highlight = c.highlight;
-  art.styleHtml = `<p>${esc(c.style || '')}</p>`;
-  art.emotionHtml = `<p>${esc(c.emotion || '')}</p>`;
+  const rev = report.rev;
   if (Array.isArray(ai.improve) && ai.improve.length) {
     rev.improve = ai.improve.slice(0, 5).map(it => ({
       type: it.type || '改进', priority: it.priority || '中',
@@ -1225,39 +1173,33 @@ function judge() {
   $('#report-poem').textContent = `《${title}》${author ? ' · ' + author : ''}`;
   $('#genre-out').innerHTML = renderGenre(genre);
   $('#prosody-out').innerHTML = renderProsody(prosody, lines, system, genre);
-  $('#art-out').innerHTML = renderArt(art);
   $('#revise-out').innerHTML = renderRevision(rev);
   $('#report').hidden = false;
 
   // 朱批展开：卡片自上而下依次淡入
-  ['card-a', 'card-b', 'card-c', 'card-d'].forEach((id, i) => {
+  ['card-a', 'card-b', 'card-d'].forEach((id, i) => {
     const el = document.getElementById(id);
     el.classList.remove('revealed');
     setTimeout(() => el.classList.add('revealed'), 80 + i * 260);
   });
   $('#report').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  // AI 增强：体裁/格律/评分已由本地引擎给出，评述与改进建议调用鉴赏接口
+  // AI 增强：体裁/格律已由本地引擎给出，仅调用接口增强「改进与借鉴」
   if (aiMode) {
-    const artHtml = $('#art-out').innerHTML;
     const revHtml = $('#revise-out').innerHTML;
-    $('#art-out').innerHTML = '<div class="note-box ai-loading">🤖 AI 增强鉴赏生成中……（体裁 / 格律 / 评分已由本地规则引擎给出）</div>' + artHtml;
     $('#revise-out').innerHTML = '<div class="note-box ai-loading">🤖 AI 改进与借鉴生成中……</div>' + revHtml;
     enhanceAppreciation(lastReport).then(ai => {
       if (ai) {
         applyAppreciation(ai, lastReport);
-        $('#art-out').innerHTML = renderArt(lastReport.art);
         $('#revise-out').innerHTML = renderRevision(lastReport.rev);
-        toast('AI 增强鉴赏完成（' + esc((getAICfg() || {}).model || '') + '）。');
+        toast('AI 改进与借鉴生成完成（' + esc((getAICfg() || {}).model || '') + '）。');
       } else {
-        $('#art-out').innerHTML = artHtml;
         $('#revise-out').innerHTML = revHtml;
-        toast('AI 未返回可解析结果，已保留本地评述。');
+        toast('AI 未返回可解析结果，已保留本地改进建议。');
       }
     }).catch(err => {
-      $('#art-out').innerHTML = artHtml;
       $('#revise-out').innerHTML = revHtml;
-      toast('AI 鉴赏请求失败：' + esc(err && err.message || err) + '（可能为 CORS / 密钥），已回落本地评述。');
+      toast('AI 请求失败：' + esc(err && err.message || err) + '（可能为 CORS / 密钥），已回落本地改进建议。');
     });
   }
 }
@@ -1265,15 +1207,14 @@ function judge() {
 /* ───────────────────────── 9. 打印 / 导出为笺 ───────────────────────── */
 function printLetter() {
   if (!lastReport) return;
-  const { title, author, genre, art, rev, prosody, lines } = lastReport;
+  const { title, author, genre, rev, prosody, lines } = lastReport;
   const sheet = $('#letter-sheet');
   sheet.innerHTML = `
     <div class="letter-inner">
       <div class="letter-title">诗镜品鉴笺 · ${esc(title)}</div>
       <div class="l-section"><h4>壹 · 体裁</h4><div>${esc(genre.primary)}（置信度 ${genre.confidence}）</div></div>
       <div class="l-section"><h4>贰 · 格律</h4><div>${prosody ? esc(prosody.patternName) + ' · 合律率 ' + Math.round(prosody.conformRate * 100) + '%' : '自由体，无固定格律'}</div></div>
-      <div class="l-section"><h4>叁 · 评级</h4><div>${art.grade}（${art.total} / 100）· ${esc(art.highlight)}</div></div>
-      <div class="l-section"><h4>肆 · 改进</h4><div>${rev.improve.map(i => '· ' + esc(i.type) + '：' + esc(i.suggestion)).join('<br>')}</div></div>
+      <div class="l-section"><h4>叁 · 改进</h4><div>${rev.improve.map(i => '· ' + esc(i.type) + '：' + esc(i.suggestion)).join('<br>')}</div></div>
       <div class="letter-close">诗镜 · Poetry Lens　谨识</div>
     </div>
     <div class="letter-actions">
@@ -1296,7 +1237,7 @@ function downloadBlob(blob, filename) {
 
 function drawJian(ctx, W, PAD, R) {
   const SERIF = '"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif';
-  const INK = '#211C18', INK2 = '#6B6157', CINNABAR = '#A8352A', STONE = '#4C6572';
+  const INK = '#211C18', INK2 = '#6B6157', CINNABAR = '#A8352A';
   const RULE2 = '#D4C7AE';
   const contentW = W - PAD * 2, center = PAD + contentW / 2;
   let y = PAD + 6;
@@ -1313,15 +1254,6 @@ function drawJian(ctx, W, PAD, R) {
       out.push(line);
     }
     return out;
-  }
-  function rr(x, yy, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, yy);
-    ctx.arcTo(x + w, yy, x + w, yy + h, r);
-    ctx.arcTo(x + w, yy + h, x, yy + h, r);
-    ctx.arcTo(x, yy + h, x, yy, r);
-    ctx.arcTo(x, yy, x + w, yy, r);
-    ctx.closePath();
   }
   function drawSection(label, val, yy) {
     ctx.textAlign = 'left';
@@ -1365,40 +1297,10 @@ function drawJian(ctx, W, PAD, R) {
     ? `${R.prosody.patternName} · 合律率 ${Math.round((R.prosody.conformRate || 0) * 100)}%`
     : '自由体，无固定平仄谱';
   y = drawSection('贰 · 格律', pros, y);
-  // 叁 评级
+  // 叁 改进
   ctx.textAlign = 'left';
   ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-  ctx.fillText('叁 · 评级', PAD, y + 25); y += 46;
-  const art = R.art;
-  const seal = 128, sx = PAD + 8, sy = y;
-  rr(sx, sy, seal, seal, 12); ctx.fillStyle = CINNABAR; ctx.fill();
-  ctx.fillStyle = '#F6F1E7'; ctx.textAlign = 'center';
-  ctx.font = `bold 52px ${SERIF}`; ctx.fillText(art.grade, sx + seal / 2, sy + 64);
-  ctx.font = `22px ${SERIF}`; ctx.fillText(`${art.total}/100`, sx + seal / 2, sy + 100);
-  const dims = [['主题立意', art.dims.theme], ['修辞手法', art.dims.rhetoric], ['意象营造', art.dims.imagery], ['技法章法', art.dims.craft], ['风格匹配', art.dims.style]];
-  const bx = sx + seal + 36, barW = W - PAD - bx - 110;
-  let by = y + 14;
-  dims.forEach(d => {
-    ctx.textAlign = 'left'; ctx.fillStyle = INK2; ctx.font = `22px ${SERIF}`;
-    ctx.fillText(d[0], bx, by + 22);
-    const trackX = bx + 150, trackY = by + 6, trackH = 16;
-    rr(trackX, trackY, barW, trackH, 8); ctx.fillStyle = '#E7DECB'; ctx.fill();
-    rr(trackX, trackY, Math.max(6, barW * d[1] / 20), trackH, 8); ctx.fillStyle = STONE; ctx.fill();
-    ctx.fillStyle = INK2; ctx.font = `20px ${SERIF}`; ctx.fillText(`${d[1]}/20`, trackX + barW + 14, by + 22);
-    by += 38;
-  });
-  y = Math.max(y + seal + 16, by + 6);
-  if (art.highlight) {
-    wrap('「' + art.highlight + '」', 25, contentW).forEach(w => {
-      ctx.fillStyle = STONE; ctx.font = `italic 25px ${SERIF}`;
-      ctx.fillText(w, PAD, y + 25); y += 42;
-    });
-  }
-  y += 14;
-  // 肆 改进
-  ctx.textAlign = 'left';
-  ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-  ctx.fillText('肆 · 改进', PAD, y + 25); y += 44;
+  ctx.fillText('叁 · 改进', PAD, y + 25); y += 44;
   (R.rev.improve || []).slice(0, 3).forEach(it => {
     wrap(`· ${it.type}：${it.suggestion}`, 25, contentW).forEach(w => {
       ctx.fillStyle = INK; ctx.font = `25px ${SERIF}`;
@@ -2519,7 +2421,7 @@ function init() {
     aiMode = false;
     $('#mode-local').classList.add('active');
     $('#mode-ai').classList.remove('active');
-    toast('已切换到<b>本地规则引擎</b>：体裁判定、格律检查、韵脚分析与评分均在浏览器内完成。');
+    toast('已切换到<b>本地规则引擎</b>：体裁判定、格律检查与韵脚分析均在浏览器内完成。');
   };
   $('#mode-ai').onclick = () => {
     const cfg = getAICfg();
@@ -2536,7 +2438,7 @@ function init() {
     aiMode = true;
     $('#mode-ai').classList.add('active');
     $('#mode-local').classList.remove('active');
-    toast('AI 增强已开启：品鉴时「艺术水平」与「改进借鉴」将由 <b>' + esc(cfg.model) + '</b> 生成，体裁 / 格律 / 评分仍由本地规则引擎给出。');
+    toast('AI 增强已开启：品鉴时「改进与借鉴」将由 <b>' + esc(cfg.model) + '</b> 生成，体裁 / 格律仍由本地规则引擎给出。');
   };
 
   // 实时统计

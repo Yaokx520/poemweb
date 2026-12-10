@@ -52,7 +52,7 @@
     align-items:center;
     gap:26px;
   }
-  .brand{display:flex;align-items:center;gap:9px;flex:none;}
+  .brand{display:flex;align-items:center;gap:9px;flex:none;text-decoration:none;color:inherit;}
   .seal{
     width:30px;height:30px;border-radius:3px;
     display:grid;place-items:center;
@@ -85,8 +85,11 @@
     font-size:14px;
     color:var(--ink-2);
     white-space:nowrap;
-    cursor:default;
+    text-decoration:none;
+    cursor:pointer;
+    transition:color .2s;
   }
+  .nav-link:hover{color:var(--ink);}
   .nav-link.active{color:var(--red);}
   .nav-link.active::after{
     content:"";
@@ -413,21 +416,22 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">
+    <a class="brand" href="index.html">
       <span class="seal">曲</span>
       <span class="brand-name">诗镜</span>
       <span class="brand-en">Poetry Lens</span>
-    </div>
+    </a>
     <nav class="menu" aria-label="主导航">
-      <span class="nav-link">品鉴台</span>
-      <span class="nav-link">阅我写诗</span>
-      <span class="nav-link">AI 创作</span>
-      <span class="nav-link">体裁室</span>
-      <span class="nav-link">词牌查询</span>
-      <span class="nav-link active">曲牌查询</span>
-      <span class="nav-link">中国诗人</span>
-      <span class="nav-link">韵脚意象</span>
-      <span class="nav-link">点歌台</span>
+      <a class="nav-link" href="index.html">品鉴台</a>
+      <a class="nav-link" href="index.html#write">跟我写诗</a>
+      <a class="nav-link" href="index.html#ai">AI 创作</a>
+      <a class="nav-link" href="index.html#school">体裁学堂</a>
+      <a class="nav-link" href="index.html#cipai">词牌查询</a>
+      <a class="nav-link active" href="qupai.html" aria-current="page">曲牌查询</a>
+      <a class="nav-link" href="index.html#poets">中国诗人</a>
+      <a class="nav-link" href="index.html#dict">韵脚意象辞典</a>
+      <a class="nav-link" href="index.html#jukebox">点歌台</a>
+      <a class="nav-link" href="support.html">支持作者</a>
     </nav>
     <div class="top-actions">
       <button class="pill" type="button" title="本地曲谱规则">本地规则</button>
