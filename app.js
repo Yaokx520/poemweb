@@ -1207,15 +1207,18 @@ function judge() {
 /* ───────────────────────── 9. 打印 / 导出为笺 ───────────────────────── */
 function printLetter() {
   if (!lastReport) return;
-  const { title, author, genre, rev, prosody, lines } = lastReport;
+  const { title, author, body } = lastReport;
   const sheet = $('#letter-sheet');
+  const poem = String(body || '').split('\n').filter(s => s.trim()).map(l => `<p>${esc(l)}</p>`).join('');
   sheet.innerHTML = `
     <div class="letter-inner">
-      <div class="letter-title">诗镜品鉴笺 · ${esc(title)}</div>
-      <div class="l-section"><h4>壹 · 体裁</h4><div>${esc(genre.primary)}（置信度 ${genre.confidence}）</div></div>
-      <div class="l-section"><h4>贰 · 格律</h4><div>${prosody ? esc(prosody.patternName) + ' · 合律率 ' + Math.round(prosody.conformRate * 100) + '%' : '自由体，无固定格律'}</div></div>
-      <div class="l-section"><h4>叁 · 改进</h4><div>${rev.improve.map(i => '· ' + esc(i.type) + '：' + esc(i.suggestion)).join('<br>')}</div></div>
-      <div class="letter-close">诗镜 · Poetry Lens　谨识</div>
+      <div class="letter-title">${esc(title)}</div>
+      ${author ? `<div class="letter-author">${esc(author)}</div>` : ''}
+      <div class="letter-poem">${poem}</div>
+      <div class="letter-brand">
+        <img src="images/logo-sm.png" alt="无墨秋轩">
+        <span>诗 镜 · Poetry Lens</span>
+      </div>
     </div>
     <div class="letter-actions">
       <button class="btn primary" onclick="window.print()">打印 / 存为 PDF</button>
@@ -1235,7 +1238,7 @@ function downloadBlob(blob, filename) {
   setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} a.remove(); }, 1500);
 }
 
-function drawJian(ctx, W, PAD, R) {
+function drawJian(ctx, W, PAD, R, logo) {
   const SERIF = '"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",serif';
   const INK = '#211C18', INK2 = '#6B6157', CINNABAR = '#A8352A';
   const RULE2 = '#D4C7AE';
@@ -1255,21 +1258,7 @@ function drawJian(ctx, W, PAD, R) {
     }
     return out;
   }
-  function drawSection(label, val, yy) {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-    ctx.fillText(label, PAD, yy + 25); yy += 40;
-    wrap(val, 27, contentW).forEach(w => {
-      ctx.fillStyle = INK; ctx.font = `27px ${SERIF}`;
-      ctx.fillText(w, PAD + 24, yy + 27); yy += 46;
-    });
-    return yy + 18;
-  }
-
-  // 眉标
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = CINNABAR; ctx.font = `26px ${SERIF}`;
-  ctx.fillText('诗 镜 · 品 鉴 笺', center, y + 22); y += 52;
   // 题目 / 作者
   ctx.fillStyle = INK; ctx.font = `bold 50px ${SERIF}`;
   ctx.fillText(`《${R.title}》`, center, y + 50); y += 74;
@@ -1285,71 +1274,72 @@ function drawJian(ctx, W, PAD, R) {
       ctx.fillText(w, center, y + 35); y += 68;
     });
   });
-  // 分隔线
-  y += 10;
+  // 底部品牌：诗镜标签 + 无墨秋轩 logo
+  y += 26;
   ctx.strokeStyle = RULE2; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
-  y += 40;
-  // 壹 体裁 / 贰 格律
-  const g = R.genre;
-  y = drawSection('壹 · 体裁', `${g.primary}（置信度 ${g.confidence}）`, y);
-  const pros = R.prosody && R.prosody.patternName
-    ? `${R.prosody.patternName} · 合律率 ${Math.round((R.prosody.conformRate || 0) * 100)}%`
-    : '自由体，无固定平仄谱';
-  y = drawSection('贰 · 格律', pros, y);
-  // 叁 改进
-  ctx.textAlign = 'left';
-  ctx.fillStyle = CINNABAR; ctx.font = `25px ${SERIF}`;
-  ctx.fillText('叁 · 改进', PAD, y + 25); y += 44;
-  (R.rev.improve || []).slice(0, 3).forEach(it => {
-    wrap(`· ${it.type}：${it.suggestion}`, 25, contentW).forEach(w => {
-      ctx.fillStyle = INK; ctx.font = `25px ${SERIF}`;
-      ctx.fillText(w, PAD + 12, y + 25); y += 40;
-    });
-    y += 6;
-  });
-  // 落款
-  y += 12;
-  ctx.strokeStyle = RULE2; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
-  y += 44;
-  ctx.textAlign = 'center'; ctx.fillStyle = INK2; ctx.font = `24px ${SERIF}`;
-  ctx.fillText('诗镜 · Poetry Lens　谨识', center, y + 24);
-  return y + 40;
+  y += 34;
+  const label = '诗 镜 · Poetry Lens';
+  const logoSize = 58, gap = 16;
+  ctx.font = `22px ${SERIF}`;
+  const labelW = ctx.measureText(label).width;
+  const startX = center - (logoSize + gap + labelW) / 2;
+  if (logo) {
+    try { ctx.drawImage(logo, startX, y, logoSize, logoSize); } catch (e) {}
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = CINNABAR; ctx.font = `22px ${SERIF}`;
+  ctx.fillText(label, startX + logoSize + gap, y + logoSize / 2);
+  ctx.textBaseline = 'alphabetic';
+  y += logoSize;
+  return y + 34;
 }
 
 function exportReportImage() {
   if (!lastReport) { toast('请先点击「开始品鉴」生成报告'); return; }
   const R = lastReport;
-  const W = 1080, PAD = 84;
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = 2000;
-  let ctx = canvas.getContext('2d');
-  const bottom = drawJian(ctx, W, PAD, R); // 测量总高
-  const H = Math.ceil(bottom + PAD);
-  canvas.width = W; canvas.height = H;
-  ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#F6F1E7'; ctx.fillRect(0, 0, W, H); // 纸底
-  drawJian(ctx, W, PAD, R); // 内容
-  // 双线边框 + 朱砂角标
-  ctx.strokeStyle = '#D4C7AE'; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, H - 56);
-  ctx.strokeStyle = '#E2D9C8'; ctx.lineWidth = 1; ctx.strokeRect(40, 40, W - 80, H - 80);
-  ctx.fillStyle = '#A8352A'; ctx.fillRect(28, 28, 8, 66); ctx.fillRect(28, 28, 66, 8);
+  loadJianLogo(logo => {
+    const W = 1080, PAD = 84;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = 2000;
+    let ctx = canvas.getContext('2d');
+    const bottom = drawJian(ctx, W, PAD, R, logo); // 测量总高
+    const H = Math.ceil(bottom + PAD);
+    canvas.width = W; canvas.height = H;
+    ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#F6F1E7'; ctx.fillRect(0, 0, W, H); // 纸底
+    drawJian(ctx, W, PAD, R, logo); // 内容
+    // 双线边框 + 朱砂角标
+    ctx.strokeStyle = '#D4C7AE'; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.strokeStyle = '#E2D9C8'; ctx.lineWidth = 1; ctx.strokeRect(40, 40, W - 80, H - 80);
+    ctx.fillStyle = '#A8352A'; ctx.fillRect(28, 28, 8, 66); ctx.fillRect(28, 28, 66, 8);
 
-  canvas.toBlob(blob => {
-    const fname = `诗镜_品鉴笺_${R.title}.png`;
-    let file = null;
-    try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
-    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: '诗镜 · 品鉴笺', text: `《${R.title}》品鉴笺` })
-        .then(() => toast('已导出 / 分享图片'))
-        .catch(() => { downloadBlob(blob, fname); toast('已导出图片'); });
-    } else {
-      downloadBlob(blob, fname);
-      toast('已导出图片（可保存到相册）');
-    }
-  }, 'image/png');
+    canvas.toBlob(blob => {
+      const fname = `诗镜_诗笺_${R.title}.png`;
+      let file = null;
+      try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '诗镜 · 诗笺', text: `《${R.title}》诗笺` })
+          .then(() => toast('已导出 / 分享图片'))
+          .catch(() => { downloadBlob(blob, fname); toast('已导出图片'); });
+      } else {
+        downloadBlob(blob, fname);
+        toast('已导出图片（可保存到相册）');
+      }
+    }, 'image/png');
+  });
 }
+
+let JIAN_LOGO = null;
+function loadJianLogo(cb) {
+  if (JIAN_LOGO && JIAN_LOGO.complete && JIAN_LOGO.naturalWidth) { cb(JIAN_LOGO); return; }
+  const img = new Image();
+  img.onload = () => { JIAN_LOGO = img; cb(img); };
+  img.onerror = () => cb(null);
+  img.src = 'images/logo.png';
+}
+
+/* ───────────────────────── 10. 体裁学堂 ───────────────────────── */
 
 /* ───────────────────────── 10. 体裁学堂 ───────────────────────── */
 function renderSchoolTree() {

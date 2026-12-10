@@ -749,11 +749,23 @@ input[type="radio"] { accent-color: var(--cinnabar); }
   letter-spacing: 8px; height: 300px; float: right; margin-left: 30px;
   color: var(--ink); border-left: 1px solid var(--rule); padding-left: 18px;
 }
-.letter-inner .l-section { margin-bottom: 20px; }
-.letter-inner h4 { font-family: var(--serif); color: var(--cinnabar); letter-spacing: 2px; margin-bottom: 6px; }
-.letter-close {
-  clear: both; text-align: right; color: var(--ink-2);
-  font-family: var(--serif); margin-top: 30px; letter-spacing: 2px;
+.letter-author {
+  font-family: var(--serif); font-size: 15px; color: var(--ink-2);
+  letter-spacing: 3px; margin-bottom: 26px;
+}
+.letter-poem {
+  font-family: var(--serif); font-size: 19px; line-height: 2.15;
+  letter-spacing: 2px; color: var(--ink);
+}
+.letter-poem p { margin: 0 0 4px; }
+.letter-brand {
+  clear: both; display: flex; align-items: center; justify-content: center;
+  gap: 10px; margin-top: 38px; padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.letter-brand img { width: 38px; height: 38px; object-fit: contain; }
+.letter-brand span {
+  font-family: var(--serif); font-size: 13px; letter-spacing: 3px; color: var(--ink-2);
 }
 .letter-actions { max-width: 640px; margin: 18px auto 0; display: flex; gap: 12px; }
 
