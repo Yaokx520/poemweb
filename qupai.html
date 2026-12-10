@@ -6,7 +6,7 @@
 <title>曲牌查询 · 诗镜</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;1,400;1,700&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#faf6ec;
@@ -57,7 +57,7 @@
   }
   .brand-name{font-family:"Noto Serif SC","Songti SC",serif;font-size:20px;font-weight:700;letter-spacing:1px;}
   .brand-en{
-    font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;
+    font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:700;
     font-size:14px;color:var(--ink-2);margin-left:4px;white-space:nowrap;
   }
   .menu{
@@ -67,16 +67,16 @@
   .menu::-webkit-scrollbar{display:none;}
   .nav-link{
     position:relative;text-decoration:none;color:var(--ink-2);
-    font-size:13px;font-weight:500;padding:8px 6px;border-radius:4px;
+    font-size:13px;font-weight:700;padding:8px 5px;border-radius:4px;
     white-space:nowrap;transition:color .2s,background .2s;
   }
   .nav-link:hover{color:var(--ink);background:rgba(76,101,114,.07);}
   .nav-link.active{color:var(--red);font-weight:700;}
   .nav-link.active::after{
-    content:"";position:absolute;left:6px;right:6px;bottom:-1px;
+    content:"";position:absolute;left:5px;right:5px;bottom:-1px;
     height:2px;background:var(--red);
   }
-  .top-actions{display:flex;align-items:center;gap:12px;flex:none;}
+  .top-actions{display:flex;align-items:center;gap:16px;flex:none;}
   .mode-switch{display:flex;border:1px solid #D4C7AE;border-radius:4px;overflow:hidden;}
   .mode-btn{
     border:0;background:transparent;color:var(--ink-2);
@@ -85,11 +85,12 @@
   }
   .mode-btn.active{background:#4C6572;color:#FDFBF6;}
   .music{
-    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-    color:var(--ink-2);font-size:15px;text-decoration:none;
-    border:1px solid transparent;
+    width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    color:var(--red);font-size:20px;line-height:1;text-decoration:none;
+    background:var(--card);border:1px solid #D4C7AE;flex:0 0 auto;
+    transition:border-color .2s,transform .2s;
   }
-  .music:hover{background:var(--paper-deep);}
+  .music:hover{border-color:var(--red);transform:translateY(-1px);}
   @media (max-width:1080px){ .brand-en{display:none;} }
 
   /* ── 页面骨架 ── */
@@ -392,7 +393,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html">
-      <span class="seal">曲</span>
+      <span class="seal">镜</span>
       <span class="brand-name">诗镜</span>
       <span class="brand-en">Poetry Lens</span>
     </a>
@@ -410,8 +411,8 @@
     </nav>
     <div class="top-actions">
       <div class="mode-switch" role="group" aria-label="分析模式">
-        <a class="mode-btn" href="index.html" title="回到品鉴台使用本地规则引擎">本地规则</a>
-        <a class="mode-btn active" href="index.html" title="回到品鉴台开启 AI 增强">AI 增强</a>
+        <a class="mode-btn active" href="index.html" title="回到品鉴台使用本地规则引擎">本地规则</a>
+        <a class="mode-btn" href="index.html" title="回到品鉴台开启 AI 增强">AI 增强</a>
       </div>
       <a class="music" href="index.html#jukebox" title="前往点歌台" aria-label="前往点歌台">♪</a>
     </div>
